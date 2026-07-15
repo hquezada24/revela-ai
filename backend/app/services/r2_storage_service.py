@@ -1,0 +1,118 @@
+import os
+from mimetypes import guess_extension
+
+import boto3
+from botocore.client import Config
+from app.services.file_manager import generate_file_structure
+
+
+CONTENT_TYPE_EXTENSIONS = {
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+
+
+class R2StorageService:
+    def __init__(self):
+        self.bucket_name = os.getenv("R2_BUCKET_NAME")
+        self.client = boto3.client(
+            "s3",
+            endpoint_url=os.getenv("R2_ENDPOINT"),
+            aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
+            aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
+            region_name="auto",
+            config=Config(signature_version="s3v4"),
+        )
+
+    def create_presigned_upload_url(
+        self,
+        filename: str,
+        content_type: str,
+        expires_in: int = 300,
+    ) -> dict:
+        extension = filename.split(".")[-1]
+        object_key = generate_file_structure(extension, prefix="uploads")
+
+        upload_url = self.client.generate_presigned_url(
+            ClientMethod="put_object",
+            Params={
+                "Bucket": self.bucket_name,
+                "Key": object_key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=expires_in,
+        )
+
+        return {
+            "upload_url": upload_url,
+            "object_key": object_key,
+        }
+
+    def create_presigned_download_url(
+        self,
+        object_key: str,
+        expires_in: int = 3600,
+    ) -> str:
+        return self.client.generate_presigned_url(
+            ClientMethod="get_object",
+            Params={
+                "Bucket": self.bucket_name,
+                "Key": object_key,
+            },
+            ExpiresIn=expires_in,
+        )
+
+    def download_object(self, object_key: str) -> bytes:
+        response = self.client.get_object(
+            Bucket=self.bucket_name,
+            Key=object_key,
+        )
+        return response["Body"].read()
+
+    def read_object(self, object_key: str) -> dict:
+        response = self.client.get_object(
+            Bucket=self.bucket_name,
+            Key=object_key,
+        )
+        body = response["Body"].read()
+        return {
+            "object_key": object_key,
+            "body": body,
+            "content_type": response.get("ContentType"),
+            "content_length": response.get("ContentLength", len(body)),
+        }
+
+    def write_object(
+        self,
+        object_key: str,
+        data: bytes,
+        content_type: str | None = None,
+    ) -> None:
+        params = {
+            "Bucket": self.bucket_name,
+            "Key": object_key,
+            "Body": data,
+        }
+        if content_type is not None:
+            params["ContentType"] = content_type
+
+        self.client.put_object(**params)
+
+    def upload_object(
+        self,
+        data: bytes,
+        content_type: str,
+        prefix: str = "generated",
+        extension: str | None = None,
+    ) -> str:
+        if extension is None:
+            extension = CONTENT_TYPE_EXTENSIONS.get(content_type)
+            if extension is None:
+                guessed = guess_extension(content_type) or ".bin"
+                extension = guessed.lstrip(".")
+
+        object_key = generate_file_structure(extension, prefix=prefix)
+        self.write_object(object_key, data, content_type=content_type)
+        return object_key

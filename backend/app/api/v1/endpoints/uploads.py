@@ -1,5 +1,3 @@
-# app/api/v1/endpoints/users.py
-
 from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
@@ -9,7 +7,7 @@ from app.schemas.user import CurrentUser
 from app.services.user_service import get_user_by_id
 from fastapi import HTTPException
 from starlette import status
-from app.services.presigned_url_service import R2StorageService
+from app.services.r2_storage_service import R2StorageService
 from app.schemas.presigned_url import PresignedURL, InputData
 
 router = APIRouter()
@@ -23,7 +21,7 @@ storage_dependency = Annotated[R2StorageService, Depends(get_r2_service)]
 
 
 # ---------------------------------------------------------------------------
-# GET /users/me
+# POST /uploads/presign
 # ---------------------------------------------------------------------------
 @router.post("/", response_model=PresignedURL, status_code=status.HTTP_200_OK)
 def get_presigned_upload_url(current_user: user_dependency, db: db_dependency, r2: storage_dependency, file_info: InputData):
