@@ -1,4 +1,4 @@
-import { string, z } from "zod";
+import { z } from "zod";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -19,13 +19,21 @@ export const PromptSchema = z.object({
 
 export type Prompt = z.infer<typeof PromptSchema>;
 
+export const JobOutputSchema = z
+  .object({
+    image_url: z.string().optional(),
+    images: z.array(z.string()).optional(),
+    object_keys: z.array(z.string()).optional(),
+  })
+  .loose();
+
 export const JobReadSchema = z.object({
   id: z.int(),
   user_id: z.int(),
   status: z.enum(["queued", "processing", "completed", "failed"]),
   progress: z.int().nullish(),
   error_message: z.string().nullish(),
-  output: z.record(string(), string()).nullish(),
+  output: JobOutputSchema.nullish(),
   started_at: z.string().nullish(),
   completed_at: z.string().nullish(),
   created_at: z.string(),

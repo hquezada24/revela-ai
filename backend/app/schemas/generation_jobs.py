@@ -18,13 +18,35 @@ class JobStatus(str, Enum):
 class Tool(str, Enum):
     PORTRAIT = "portrait"
 
+class Style(str, Enum):
+    STUDIO = "studio"
+    EXECUTIVE = "executive"
+    CREATIVE = "creative"
+    CINEMATIC = "cinematic"
+
+class Aspect(str, Enum):
+    ONE_TO_ONE = "1:1"
+    THREE_TO_FOUR = "3:4"
+    FOUR_TO_FIVE = "4:5"
+
+class InputData(SQLModel):
+  style: Style
+  aspect: Aspect
+  count: int
+  prompt: str
+
 class JobBase(SQLModel):
     status: JobStatus
 
     input_image_keys: list[str] = Field(
-    default_factory=list,
-    sa_column=Column(ARRAY(String), nullable=True),
-)
+        default_factory=list,
+        sa_column=Column(ARRAY(String), nullable=True),
+    )
+
+    input_data: InputData = Field(
+        default_factory=dict,
+        sa_column=Column(JSONB, nullable=True)
+    )
 
     progress: int | None = None
 
@@ -51,6 +73,6 @@ class JobRead(JobBase):
     updated_at: datetime
 
 class JobCreate(SQLModel):
-    input_data: dict = Field(sa_column=Column(JSONB))
+    input_data: InputData 
     tool: Tool
-    input_image_keys: list[str]
+    input_image_keys: list[str] = Field(default_factory=list)

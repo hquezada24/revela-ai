@@ -154,11 +154,9 @@ export default function PortraitsServicePage() {
     if (!jobId) return;
 
     if (job.status === "completed") {
-      // setResultUrl(job?.output?.images[0]);
-      setResultUrl(
-        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=900&h=1200&fit=crop&auto=format",
-      );
-
+      const resultUrl =
+        job.output?.image_url ?? job.output?.images?.[0] ?? undefined;
+      setResultUrl(resultUrl);
       setIsGenerating(false);
     }
 

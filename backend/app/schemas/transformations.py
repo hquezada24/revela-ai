@@ -1,4 +1,5 @@
-from sqlmodel import SQLModel, Field, JSON, Column
+from sqlmodel import SQLModel, Field, Column
+from sqlalchemy.dialects.postgresql import JSONB
 from enum import Enum
 from typing import Any, Optional
 
@@ -22,5 +23,5 @@ class TransformationBase(SQLModel):
 
     settings: Optional[dict[str, Any]] = Field(
         default=None,
-        sa_column=Column(JSON),
+        sa_column=Column(JSONB),
     )
