@@ -1,6 +1,7 @@
 from sqlmodel import SQLModel, Field
 from datetime import datetime
 from enum import Enum
+from pydantic import BaseModel
 
 class PreferredLanguage(str, Enum):
     ES = "es"
@@ -26,14 +27,14 @@ class UserCreate(UserBase):
     password: str
 
 # User Authentication (JSON body — email + password)
-class UserAuthentication(SQLModel):
+class UserAuthentication(BaseModel):
     email: str
     password: str
 
-class CurrentUser(SQLModel):
+class CurrentUser(BaseModel):
     email: str
     id: int
 
 # Delete account request body
-class DeleteAccountRequest(SQLModel):
+class DeleteAccountRequest(BaseModel):
     password: str

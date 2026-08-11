@@ -9,6 +9,7 @@ from app.db.database import engine
 from app.models.generation_jobs import Job
 from app.schemas.generation_jobs import JobStatus
 from app.services.r2_storage_service import R2StorageService
+from app.models.users import User
 
 
 def _utc_now() -> datetime:

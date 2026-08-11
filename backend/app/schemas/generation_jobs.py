@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import SQLModel, Field
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy import String
+from pydantic import BaseModel
 
 
 class JobStatus(str, Enum):
@@ -29,7 +30,7 @@ class Aspect(str, Enum):
     THREE_TO_FOUR = "3:4"
     FOUR_TO_FIVE = "4:5"
 
-class InputData(SQLModel):
+class InputData(BaseModel):
   style: Style
   aspect: Aspect
   count: int
@@ -43,9 +44,9 @@ class JobBase(SQLModel):
         sa_column=Column(ARRAY(String), nullable=True),
     )
 
-    input_data: InputData = Field(
+    input_data: dict = Field(
         default_factory=dict,
-        sa_column=Column(JSONB, nullable=True)
+        sa_column=Column(JSONB, nullable=True),
     )
 
     progress: int | None = None
@@ -72,7 +73,7 @@ class JobRead(JobBase):
 
     updated_at: datetime
 
-class JobCreate(SQLModel):
+class JobCreate(BaseModel):
     input_data: InputData 
     tool: Tool
     input_image_keys: list[str] = Field(default_factory=list)
