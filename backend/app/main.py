@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import SQLModel
 from app.db.database import engine
 from app.api.v1.endpoints import auth, users, portraits, jobs, uploads
+import app.tasks.broker  # noqa: F401 - Initialize Dramatiq broker
 
 app = FastAPI(title="Revela AI API")
 

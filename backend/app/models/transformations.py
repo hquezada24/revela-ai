@@ -2,9 +2,9 @@
 
 from datetime import datetime, timezone
 from sqlmodel import Field
-from app.schemas.transformations import Transformation
+from app.schemas.transformations import TransformationBase
 
-class Transformation(Transformation, table=True):
+class Transformation(TransformationBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     # category: TransformationCategory
