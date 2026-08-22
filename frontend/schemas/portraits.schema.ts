@@ -29,6 +29,7 @@ export const JobReadSchema = z.object({
   id: z.int(),
   status: z.enum(["queued", "processing", "completed", "failed"]),
   progress: z.int().nullish(),
+  tool: z.enum(["portrait"]),
   output: JobOutputSchema.nullish(),
   error_message: z.string().nullish(),
   started_at: z.string().nullish(),

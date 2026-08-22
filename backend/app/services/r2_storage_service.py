@@ -1,10 +1,13 @@
+# app/services/r2_storage_service.py
+
 import os
+from functools import lru_cache
 from mimetypes import guess_extension
 
 import boto3
 from botocore.client import Config
-from app.services.file_manager import generate_file_structure
 
+from app.services.file_manager import generate_file_structure
 
 CONTENT_TYPE_EXTENSIONS = {
     "image/jpeg": "jpg",
@@ -16,6 +19,7 @@ CONTENT_TYPE_EXTENSIONS = {
 
 class R2StorageService:
     def __init__(self):
+        # Las variables se leen UNA SOLA VEZ cuando se crea la instancia
         self.bucket_name = os.getenv("R2_BUCKET_NAME")
         self.client = boto3.client(
             "s3",
@@ -116,3 +120,14 @@ class R2StorageService:
         object_key = generate_file_structure(extension, prefix=prefix)
         self.write_object(object_key, data, content_type=content_type)
         return object_key
+
+
+
+# ✅ FUNCIÓN CLAVE: Singleton con cache
+@lru_cache
+def get_r2_storage() -> R2StorageService:
+    """
+    Crea UNA SOLA instancia del servicio y la reutiliza.
+    lru_cache() sin argumentos cachea el resultado para siempre.
+    """
+    return R2StorageService()

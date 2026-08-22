@@ -1,10 +1,11 @@
 # app/core/auth.py
 
 from fastapi import Cookie, HTTPException
-from jose import jwt, JWTError
+from jose import JWTError, jwt
 from starlette import status
+
+from app.core.security import ALGORITHM, COOKIE_NAME, SECRET_KEY
 from app.schemas.user import CurrentUser
-from app.core.security import SECRET_KEY, ALGORITHM, COOKIE_NAME
 
 
 def get_current_user(access_token: str | None = Cookie(default=None)) -> CurrentUser:
