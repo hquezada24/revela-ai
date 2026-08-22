@@ -116,14 +116,14 @@ class JobOutputRead(BaseModel):
 class JobRead(BaseModel):
     id: int
     status: JobStatus
-    progress: int | None
+    progress: int | None = None
     tool: Tool
-    output: JobOutputRead | None
-    error_message: str | None
-    started_at: datetime | None
-    completed_at: datetime | None
-    created_at: datetime | None
-    updated_at: datetime | None
+    output: JobOutputRead | None = None
+    error_message: str | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
 class JobCreate(BaseModel):
     input_data: InputData 

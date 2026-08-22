@@ -1,13 +1,21 @@
+import base64
 import mimetypes
 import os
 from datetime import timedelta
+from pathlib import Path
 
 import grpc
 import xai_sdk
-
-client = xai_sdk.Client(api_key=os.getenv("XAI_API_KEY"))
+from dotenv import load_dotenv
 
 DEFAULT_MODEL = "grok-imagine-image-2.0"
+_BACKEND_ROOT = Path(__file__).resolve().parents[2]
+
+XAI_ASPECT_RATIOS = {
+    "1:1": "1:1",
+    "3:4": "3:4",
+    "4:5": "3:4",
+}
 
 STYLE_DIRECTIONS = {
     "studio": (
@@ -28,6 +36,34 @@ STYLE_DIRECTIONS = {
     ),
 }
 
+
+def _load_env() -> None:
+    load_dotenv(_BACKEND_ROOT / ".env")
+
+
+def _get_client() -> xai_sdk.Client:
+    _load_env()
+    api_key = (os.getenv("XAI_API_KEY") or "").strip().strip("'").strip('"')
+    if not api_key:
+        raise RuntimeError(
+            "XAI_API_KEY is missing. Set it in backend/.env and restart the Dramatiq worker."
+        )
+    return xai_sdk.Client(api_key=api_key)
+
+
+def _raise_xai_rpc_error(exc: grpc.RpcError) -> None:
+    details = exc.details() or str(exc)
+    if "API key" in details or exc.code() in (
+        grpc.StatusCode.UNAUTHENTICATED,
+        grpc.StatusCode.PERMISSION_DENIED,
+    ):
+        raise RuntimeError(
+            "xAI rejected the API key. Copy a valid key from https://console.x.ai "
+            "into XAI_API_KEY (no quotes or trailing characters) and restart the worker."
+        ) from exc
+    raise RuntimeError(f"xAI request failed: {details}") from exc
+
+
 def _build_prompt(*, prompt: str, style: str) -> str:
     style_direction = STYLE_DIRECTIONS.get(style, style)
     user_prompt = (prompt or "").strip()
@@ -43,10 +79,20 @@ def _build_prompt(*, prompt: str, style: str) -> str:
     parts.append("Return only the edited portrait image.")
     return " ".join(parts)
 
+
 def extension_from_mime(mime_type: str) -> str:
-  # mimetypes.guess_extension("image/jpeg") -> ".jpg"
-  ext = mimetypes.guess_extension(mime_type)
-  return ext if ext else ""
+    ext = mimetypes.guess_extension(mime_type)
+    return ext if ext else ""
+
+
+def _image_bytes(response) -> bytes:
+    encoded = getattr(response, "base64", "") or ""
+    if not encoded:
+        raise RuntimeError("xAI returned no image data")
+    if "base64," in encoded:
+        encoded = encoded.split("base64,", 1)[1]
+    return base64.b64decode(encoded)
+
 
 def generate_images(
     *,
@@ -62,65 +108,46 @@ def generate_images(
     if not input_images:
         raise ValueError("At least one input image is required")
 
+    _load_env()
+    client = _get_client()
     model = os.getenv("XAI_IMAGE_MODEL", DEFAULT_MODEL)
     full_prompt = _build_prompt(prompt=prompt, style=style)
+    aspect_ratio = XAI_ASPECT_RATIOS.get(aspect, "1:1")
 
-    # Build parts: images
-    file_ids = []
+    file_ids: list[str] = []
 
-    # Upload input images to xAI
-    for index, (image_bytes, mime_type) in enumerate(input_images):
-        filename = f"input_{index}{extension_from_mime(mime_type)}"
-
-        uploaded_file = client.files.upload(
-            image_bytes,
-            filename=filename,
-            expires_after=timedelta(hours=1)
-        )
-
-        file_ids.append(uploaded_file.id)
-
-    # Generate images
     try:
-        responses = client.image.sample_batch(
-            prompt=full_prompt,
-            model=model,
-            n=count,
-            image_file_ids=file_ids,
-            aspect_ratio=aspect,
-            image_format="base64",
+        for index, (image_bytes, mime_type) in enumerate(input_images):
+            filename = f"input_{index}{extension_from_mime(mime_type)}"
+            try:
+                uploaded_file = client.files.upload(
+                    image_bytes,
+                    filename=filename,
+                    expires_after=timedelta(hours=1),
+                )
+            except grpc.RpcError as exc:
+                _raise_xai_rpc_error(exc)
+            file_ids.append(uploaded_file.id)
+
+        try:
+            responses = client.image.sample_batch(
+                prompt=full_prompt,
+                model=model,
+                n=count,
+                image_file_ids=file_ids,
+                aspect_ratio=aspect_ratio,
+                image_format="base64",
             )
+        except grpc.RpcError as exc:
+            _raise_xai_rpc_error(exc)
 
-        print(type(responses))
-        print(responses)
-        print(type(responses.images))
-
-        # Append image result to results list
-        results: list[tuple[bytes, str]] = []
-        for response in enumerate(responses):
-            image_bytes = response.image
-    
-            if not image_bytes:
-                raise RuntimeError("xAI returned no image data")
-    
-            mime_type = "image/jpeg"
-    
-            results.append((image_bytes, mime_type))
-    finally: 
-        # Delete images
+        return [(_image_bytes(response), "image/jpeg") for response in responses]
+    finally:
         for file_id in file_ids:
             try:
                 client.files.delete(file_id)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.NOT_FOUND:
                     print("File doesn't exist or was already deleted")
-                elif e.code() == grpc.StatusCode.PERMISSION_DENIED:
-                    print("You don't have permission to delete this file")
-                elif e.code() == grpc.StatusCode.UNAUTHENTICATED:
-                    print("Invalid or missing API key")
                 else:
                     print(f"Failed to delete xAI file: {e.code()} - {e.details()}")
-
-    return results
-
-

@@ -28,34 +28,28 @@ def create_portrait_endpoint(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found or unauthorized")
 
-    # Preparamos los datos SIN mutar el ORM
-    response_data = {
-        "id": job.id,
-        "status": job.status,
-        "progress": job.progress,
-        "tool": job.tool,
-        "error_message": job.error_message,
-        "created_at": job.created_at,
-        "updated_at": job.updated_at,
-        "output": job.output
-    }
-
+    output: JobOutputRead | None = None
     if job.status == JobStatus.COMPLETED:
-        output = job.output or {}
-        object_keys = output.get("object_keys", [])
+        object_keys = (job.output or {}).get("object_keys", [])
+        output = JobOutputRead(
+            images=[
+                storage.create_presigned_download_url(
+                    object_key,
+                    expires_in=60 * 60,
+                )
+                for object_key in object_keys
+            ]
+        )
 
-        image_urls = [
-            storage.create_presigned_download_url(
-                object_key,
-                expires_in=60 * 60
-            )
-            for object_key in object_keys
-        ]
-
-        job.output = {
-            "images": image_urls,
-        }
-    
-        response_data["output"] = JobOutputRead(images=image_urls)
-
-    return response_data
+    return JobRead(
+        id=job.id,
+        status=job.status,
+        progress=job.progress,
+        tool=job.tool,
+        output=output,
+        error_message=job.error_message,
+        started_at=job.started_at,
+        completed_at=job.completed_at,
+        created_at=job.created_at,
+        updated_at=job.updated_at,
+    )
