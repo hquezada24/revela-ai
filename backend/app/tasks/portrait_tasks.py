@@ -5,7 +5,7 @@ import dramatiq
 from sqlmodel import Session
 
 import app.tasks.broker  # noqa: F401
-from app.ai.nano_banana import generate_images
+from app.ai.xai_image import generate_images
 from app.db.database import engine
 from app.models.generation_jobs import Job
 from app.models.users import User
@@ -80,7 +80,7 @@ def generate_portrait_task(job_id: int):
             session.add(job)
             session.commit()
 
-            print(f"[Worker] 🤖 Llamando a Gemini para job_id={job_id}...")
+            print(f"[Worker] 🤖 Llamando a xAI para job_id={job_id}...")
             generated_images = generate_images(
                 prompt=prompt,
                 style=style,
@@ -88,7 +88,7 @@ def generate_portrait_task(job_id: int):
                 count=count,
                 input_images=input_images,
             )
-            print(f"[Worker] ✅ Gemini respondió: {len(generated_images)} imagen(es) generada(s)")
+            print(f"[Worker] ✅ xAI respondió: {len(generated_images)} imagen(es) generada(s)")
 
             job.progress = 80
             job.updated_at = _utc_now()

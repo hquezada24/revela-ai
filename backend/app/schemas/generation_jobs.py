@@ -120,8 +120,8 @@ class JobRead(BaseModel):
     tool: Tool
     output: JobOutputRead | None
     error_message: str | None
-    started_at: datetime
-    completed_at: datetime
+    started_at: datetime | None
+    completed_at: datetime | None
     created_at: datetime | None
     updated_at: datetime | None
 

@@ -26,7 +26,7 @@ import useUploadToR2 from "@/hooks/useUploadToR2";
 
 type PortraitStyle = "studio" | "executive" | "creative" | "cinematic";
 type Aspect = "1:1" | "3:4" | "4:5";
-type Count = 1 | 2 | 4;
+type Count = 1 | 2 | 3;
 type PortraitDraft = Partial<z.infer<typeof PromptSchema>>;
 
 const STYLE_OPTIONS: { id: PortraitStyle; label: string; badge?: string }[] = [
@@ -45,7 +45,7 @@ const ASPECT_OPTIONS: { id: Aspect; label: string }[] = [
 const COUNT_OPTIONS: { id: Count; label: string }[] = [
   { id: 1, label: "1 image" },
   { id: 2, label: "2 images" },
-  { id: 4, label: "4 images" },
+  { id: 3, label: "3 images" },
 ];
 
 const EXAMPLES = [
@@ -127,12 +127,20 @@ export default function PortraitsServicePage() {
       console.log("[Frontend:generate] ✅ 1. fileInfo válido");
 
       // Obtain presigned url to upload file to R2
-      console.log("[Frontend:generate] 🔑 2. Solicitando presigned URL a R2...");
+      console.log(
+        "[Frontend:generate] 🔑 2. Solicitando presigned URL a R2...",
+      );
       const presignedURL: PresignedURL = await getPresignedURL(fileInfo);
-      console.log("[Frontend:generate] ✅ 2. Presigned URL obtenida:", presignedURL);
+      console.log(
+        "[Frontend:generate] ✅ 2. Presigned URL obtenida:",
+        presignedURL,
+      );
 
       // Upload picture
-      console.log("[Frontend:generate] 📤 3. Subiendo imagen a R2...", presignedURL.upload_url);
+      console.log(
+        "[Frontend:generate] 📤 3. Subiendo imagen a R2...",
+        presignedURL.upload_url,
+      );
       const isUploaded = await uploadToR2({
         uploadUrl: presignedURL.upload_url,
         file,
@@ -143,10 +151,15 @@ export default function PortraitsServicePage() {
       if (!isUploaded) {
         throw new Error("Failed to upload picture");
       }
-      console.log("[Frontend:generate] ✅ 3. Imagen subida correctamente. Object key:", presignedURL.object_key);
+      console.log(
+        "[Frontend:generate] ✅ 3. Imagen subida correctamente. Object key:",
+        presignedURL.object_key,
+      );
 
       // Now generate the image
-      console.log("[Frontend:generate] 🎨 4. Enviando job de generación al backend...");
+      console.log(
+        "[Frontend:generate] 🎨 4. Enviando job de generación al backend...",
+      );
       const job = await generatePortrait({
         input_data: data,
         tool: "portrait",
@@ -155,7 +168,10 @@ export default function PortraitsServicePage() {
       console.log("[Frontend:generate] ✅ 4. Job creado:", job);
 
       setJobId(job.id);
-      console.log("[Frontend:generate] ⏳ 5. Esperando resultado del job ID:", job.id);
+      console.log(
+        "[Frontend:generate] ⏳ 5. Esperando resultado del job ID:",
+        job.id,
+      );
     } catch (error) {
       console.error("[Frontend:generate] 💥 Error en el flujo:", error);
       if (error instanceof Error) {
@@ -171,19 +187,25 @@ export default function PortraitsServicePage() {
 
     console.log(
       `[Frontend:polling] 📡 Job #${job.id} — status='${job.status}' progress=${job.progress}%`,
-      job.output ?? null
+      job.output ?? null,
     );
 
     if (job.status === "completed") {
       const resultUrl =
         job.output?.image_url ?? job.output?.images?.[0] ?? undefined;
-      console.log("[Frontend:polling] 🎉 Completado! URL resultado:", resultUrl);
+      console.log(
+        "[Frontend:polling] 🎉 Completado! URL resultado:",
+        resultUrl,
+      );
       setResultUrl(resultUrl);
       setIsGenerating(false);
     }
 
     if (job.status === "failed") {
-      console.error("[Frontend:polling] ❌ Job fallido. Error:", job.error_message);
+      console.error(
+        "[Frontend:polling] ❌ Job fallido. Error:",
+        job.error_message,
+      );
       setIsGenerating(false);
     }
   }, [job, jobId]);
