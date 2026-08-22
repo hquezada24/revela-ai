@@ -11,7 +11,6 @@ import os
 from google import genai
 from google.genai import types
 
-
 DEFAULT_MODEL = "gemini-3.1-flash-image"
 
 STYLE_DIRECTIONS = {
@@ -109,11 +108,14 @@ def generate_images(
     model = os.getenv("GEMINI_IMAGE_MODEL", DEFAULT_MODEL)
     full_prompt = _build_prompt(prompt=prompt, style=style)
 
-    contents: list = [full_prompt]
-    for image_bytes, mime_type in input_images:
-        contents.append(
-            types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
-        )
+    # Build parts: images first, then the text prompt.
+    # The Gemini image-edit API expects this order inside a single Content.
+    image_parts = [
+        types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
+        for image_bytes, mime_type in input_images
+    ]
+    text_part = types.Part.from_text(text=full_prompt)
+    contents = [types.Content(parts=image_parts + [text_part], role="user")]
 
     results: list[tuple[bytes, str]] = []
     for _ in range(count):
@@ -121,7 +123,7 @@ def generate_images(
             model=model,
             contents=contents,
             config=types.GenerateContentConfig(
-                response_modalities=["IMAGE"],
+                response_modalities=["TEXT", "IMAGE"],
                 image_config=types.ImageConfig(aspect_ratio=aspect),
             ),
         )

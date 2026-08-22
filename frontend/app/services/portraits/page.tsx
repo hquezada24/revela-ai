@@ -109,41 +109,57 @@ export default function PortraitsServicePage() {
   }, [file]);
 
   const generate = async (fileInfo: GetPresignedURL, data: Prompt) => {
+    console.log("[Frontend:generate] 🚀 Iniciando flujo de generación");
+    console.log("[Frontend:generate] 📋 Input data:", data);
+    console.log("[Frontend:generate] 📁 File info:", fileInfo);
+
     try {
       if (!canGenerate) {
+        console.warn("[Frontend:generate] ⚠️ canGenerate=false, abortando");
         return;
       }
       setIsGenerating(true);
       setResultUrl(undefined);
 
       // Validate File and Input Data
+      console.log("[Frontend:generate] ✅ 1. Validando fileInfo con Zod...");
       GetPresignedURLSchema.parse(fileInfo);
+      console.log("[Frontend:generate] ✅ 1. fileInfo válido");
 
       // Obtain presigned url to upload file to R2
+      console.log("[Frontend:generate] 🔑 2. Solicitando presigned URL a R2...");
       const presignedURL: PresignedURL = await getPresignedURL(fileInfo);
+      console.log("[Frontend:generate] ✅ 2. Presigned URL obtenida:", presignedURL);
 
       // Upload picture
+      console.log("[Frontend:generate] 📤 3. Subiendo imagen a R2...", presignedURL.upload_url);
       const isUploaded = await uploadToR2({
         uploadUrl: presignedURL.upload_url,
         file,
       });
+      console.log("[Frontend:generate] 📤 3. Upload result:", isUploaded);
 
       // Throw error if picture was not uploaded
       if (!isUploaded) {
         throw new Error("Failed to upload picture");
       }
+      console.log("[Frontend:generate] ✅ 3. Imagen subida correctamente. Object key:", presignedURL.object_key);
 
       // Now generate the image
+      console.log("[Frontend:generate] 🎨 4. Enviando job de generación al backend...");
       const job = await generatePortrait({
         input_data: data,
         tool: "portrait",
         input_image_keys: [presignedURL.object_key],
       });
+      console.log("[Frontend:generate] ✅ 4. Job creado:", job);
 
       setJobId(job.id);
+      console.log("[Frontend:generate] ⏳ 5. Esperando resultado del job ID:", job.id);
     } catch (error) {
+      console.error("[Frontend:generate] 💥 Error en el flujo:", error);
       if (error instanceof Error) {
-        console.error(`Error message: ${error.message}`);
+        console.error(`[Frontend:generate] 💥 Mensaje: ${error.message}`);
       }
       setIsGenerating(false);
     }
@@ -153,14 +169,21 @@ export default function PortraitsServicePage() {
     if (!job) return;
     if (!jobId) return;
 
+    console.log(
+      `[Frontend:polling] 📡 Job #${job.id} — status='${job.status}' progress=${job.progress}%`,
+      job.output ?? null
+    );
+
     if (job.status === "completed") {
       const resultUrl =
         job.output?.image_url ?? job.output?.images?.[0] ?? undefined;
+      console.log("[Frontend:polling] 🎉 Completado! URL resultado:", resultUrl);
       setResultUrl(resultUrl);
       setIsGenerating(false);
     }
 
     if (job.status === "failed") {
+      console.error("[Frontend:polling] ❌ Job fallido. Error:", job.error_message);
       setIsGenerating(false);
     }
   }, [job, jobId]);

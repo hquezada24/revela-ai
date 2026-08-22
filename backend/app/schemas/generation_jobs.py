@@ -2,12 +2,11 @@
 
 from datetime import datetime
 from enum import Enum
-from sqlalchemy import Column
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlmodel import SQLModel, Field
-from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy import String
+
 from pydantic import BaseModel
+from sqlalchemy import Column, String
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlmodel import Field, SQLModel
 
 
 class JobStatus(str, Enum):
@@ -64,13 +63,18 @@ class JobBase(SQLModel):
 
     completed_at: datetime | None = None
 
-class JobRead(JobBase):
+class JobOutputRead(BaseModel):
+    images: list[str] = []
+
+class JobRead(BaseModel):
     id: int
-
-    user_id: int
-
-    created_at: datetime 
-
+    status: JobStatus
+    progress: int | None
+    output: JobOutputRead | None
+    error_message: str | None
+    started_at: datetime
+    completed_at: datetime
+    created_at: datetime
     updated_at: datetime
 
 class JobCreate(BaseModel):

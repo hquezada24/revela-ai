@@ -21,19 +21,16 @@ export type Prompt = z.infer<typeof PromptSchema>;
 
 export const JobOutputSchema = z
   .object({
-    image_url: z.string().optional(),
     images: z.array(z.string()).optional(),
-    object_keys: z.array(z.string()).optional(),
   })
   .loose();
 
 export const JobReadSchema = z.object({
   id: z.int(),
-  user_id: z.int(),
   status: z.enum(["queued", "processing", "completed", "failed"]),
   progress: z.int().nullish(),
-  error_message: z.string().nullish(),
   output: JobOutputSchema.nullish(),
+  error_message: z.string().nullish(),
   started_at: z.string().nullish(),
   completed_at: z.string().nullish(),
   created_at: z.string(),

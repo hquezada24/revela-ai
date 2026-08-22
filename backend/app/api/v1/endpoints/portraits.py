@@ -18,4 +18,8 @@ def create_portrait_endpoint(
     db: db_dependency,
     current_user: user_dependency,
 ):
-    return create_portrait(db, current_user.id, data)
+    print(f"[Endpoint:portraits] 📥 POST /portraits — user_id={current_user.id}")
+    print(f"[Endpoint:portraits] 📋 Payload: tool={data.tool}, keys={data.input_image_keys}, input_data={data.input_data}")
+    result = create_portrait(db, current_user.id, data)
+    print(f"[Endpoint:portraits] ✅ Job creado con id={result.id}, status='{result.status}'")
+    return result
