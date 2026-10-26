@@ -23,6 +23,8 @@ import useGeneratePortrait from "@/hooks/useGeneratePortrait";
 import useJob from "@/hooks/useJob";
 import usePresignedURL from "@/hooks/usePresignedURL";
 import useUploadToR2 from "@/hooks/useUploadToR2";
+import useAuth from "@/hooks/useAuth";
+import LoginDialog from "@/components/auth/LoginDialog";
 
 type PortraitStyle = "studio" | "executive" | "creative" | "cinematic";
 type Aspect = "1:1" | "3:4" | "4:5";
@@ -72,6 +74,8 @@ const EXAMPLES = [
 ];
 
 export default function PortraitsServicePage() {
+  const [loginOpen, setLoginOpen] = useState(false);
+  const { user } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [fileInfo, setFileInfo] = useState<GetPresignedURL>({
@@ -82,7 +86,11 @@ export default function PortraitsServicePage() {
   const [beforePreviewUrl, setBeforePreviewUrl] = useState<string | undefined>(
     undefined,
   );
-  const { mutateAsync: generatePortrait } = useGeneratePortrait();
+  const {
+    mutateAsync: generatePortrait,
+    error,
+    isError,
+  } = useGeneratePortrait();
   const [input, setInput] = useState<PortraitDraft>({});
   const [file, setFile] = useState<File>();
   const [jobId, setJobId] = useState<number | null>(null);
@@ -235,7 +243,7 @@ export default function PortraitsServicePage() {
               description="Front-facing photos work best"
               value={file}
               onUpload={(file) => {
-                if (!file) return;
+                // if (!file) return;
                 setFile(file);
               }}
             />
@@ -244,7 +252,7 @@ export default function PortraitsServicePage() {
               <div className="flex items-center gap-2 mb-3">
                 <Wand2 size={14} style={{ color: C.pink }} />
                 <span
-                  className="text-xs font-bold uppercase tracking-wider"
+                  className="text-sm font-bold uppercase tracking-wider"
                   style={{ fontFamily: FONT_UI, color: C.text }}
                 >
                   Style
@@ -272,7 +280,7 @@ export default function PortraitsServicePage() {
               <div className="flex items-center gap-2 mb-3">
                 <Crop size={14} style={{ color: C.pink }} />
                 <span
-                  className="text-xs font-bold uppercase tracking-wider"
+                  className="text-sm font-bold uppercase tracking-wider"
                   style={{ fontFamily: FONT_UI, color: C.text }}
                 >
                   Aspect Ratio
@@ -299,7 +307,7 @@ export default function PortraitsServicePage() {
               <div className="flex items-center gap-2 mb-3">
                 <Images size={14} style={{ color: C.pink }} />
                 <span
-                  className="text-xs font-bold uppercase tracking-wider"
+                  className="text-sm font-bold uppercase tracking-wider"
                   style={{ fontFamily: FONT_UI, color: C.text }}
                 >
                   Output Count
@@ -325,7 +333,7 @@ export default function PortraitsServicePage() {
             <AdvancedSettings title="Optional Instructions">
               <div className="space-y-2">
                 <label
-                  className="text-xs font-semibold"
+                  className="text-sm font-semibold"
                   style={{ fontFamily: FONT_UI, color: C.text }}
                 >
                   Additional notes
@@ -353,8 +361,29 @@ export default function PortraitsServicePage() {
             </AdvancedSettings>
 
             <div className="mt-6">
+              {isError && (
+                <p
+                  className="text-sm mb-3 text-center text-pink-500"
+                  style={{ fontFamily: FONT_UI }}
+                >
+                  {error instanceof Error ? error.message : "Process failed"}
+                </p>
+              )}
+              {!canGenerate && (
+                <p
+                  className="text-sm mb-3 text-center text-pink-500"
+                  style={{ fontFamily: FONT_UI }}
+                >
+                  Upload a portrait to unlock generation.
+                </p>
+              )}
               <GenerateButton
                 onClick={() => {
+                  if (!user) {
+                    setLoginOpen(true);
+                    return;
+                  }
+
                   const result = PromptSchema.safeParse(input);
 
                   if (!result.success) {
@@ -371,14 +400,6 @@ export default function PortraitsServicePage() {
                 text="Generate portraits"
                 loadingText="Rendering portraits..."
               />
-              {!canGenerate && (
-                <p
-                  className="text-xs mt-3"
-                  style={{ fontFamily: FONT_UI, color: C.muted }}
-                >
-                  Upload a portrait to unlock generation.
-                </p>
-              )}
             </div>
           </div>
         }
@@ -392,6 +413,7 @@ export default function PortraitsServicePage() {
           onReset={resultUrl ? reset : undefined}
         />
       </ServiceLayout>
+      <LoginDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
     </div>
   );
 }

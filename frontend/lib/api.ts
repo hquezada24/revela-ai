@@ -19,7 +19,13 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(body?.detail ?? `Request failed (${response.status})`);
+    console.log("Body: ", body);
+    throw new Error(
+      body?.detail ||
+        body?.detail?.msg ||
+        body[0]?.msg ||
+        `Request failed (${response.status})`,
+    );
   }
 
   const contentType = response.headers.get("content-type");

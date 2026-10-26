@@ -7,7 +7,7 @@ export const PromptSchema = z.object({
   style: z.enum(["studio", "executive", "creative", "cinematic"]),
   aspect: z.enum(["1:1", "3:4", "4:5"]),
   count: z.int(),
-  prompt: z.string(),
+  prompt: z.string().nullish(),
   // image: z
   //   .instanceof(File, { message: "Please select a valid file." })
   //   .refine((file) => file.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)

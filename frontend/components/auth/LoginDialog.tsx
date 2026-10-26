@@ -22,7 +22,7 @@ export default function LoginDialog({ open, onClose }: LoginDialogProps) {
   const [visible, setVisible] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const { fetchUser } = useAuth();
-  const { mutateAsync } = useLogIn();
+  const { mutateAsync, error, isError } = useLogIn();
 
   useClickOutside(panelRef, () => {
     if (open) onClose();
@@ -209,6 +209,15 @@ export default function LoginDialog({ open, onClose }: LoginDialogProps) {
               ¿Olvidaste tu contraseña?
             </button>
           </div>
+
+          {isError && (
+            <p
+              className="text-pink-600 text-sm flex justify-center -mt-1"
+              style={{ fontFamily: FONT_UI }}
+            >
+              {error instanceof Error ? error.message : "Login failed"}
+            </p>
+          )}
 
           <button
             type="submit"
