@@ -27,11 +27,12 @@ const PLANS = [
   },
   {
     name: "Pro",
-    price: { monthly: "$19", yearly: "$15" },
+    price: { monthly: "$10.99", yearly: "$8.99" },
     period: { monthly: "/month", yearly: "/month" },
     note: { monthly: "", yearly: "Billed annually ($180/yr)" },
     desc: "For serious self-transformation.",
     features: [
+      "No Ads",
       "Unlimited transformations",
       "Professional photo generation",
       "Closet AI",
@@ -39,12 +40,11 @@ const PLANS = [
       "Priority processing",
     ],
     cta: "Get Pro",
-    highlight: true,
-    badge: "Most Popular",
+    highlight: false,
   },
   {
     name: "Premium",
-    price: { monthly: "$49", yearly: "$39" },
+    price: { monthly: "$24.99", yearly: "$39" },
     period: { monthly: "/month", yearly: "/month" },
     note: { monthly: "", yearly: "Billed annually ($468/yr)" },
     desc: "Everything, plus the future first.",
@@ -56,7 +56,8 @@ const PLANS = [
       "Custom style profiles",
     ],
     cta: "Get Premium",
-    highlight: false,
+    badge: "Most Popular",
+    highlight: true,
   },
 ];
 

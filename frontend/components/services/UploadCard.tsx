@@ -9,7 +9,7 @@ import Image from "next/image";
 interface UploadCardProps {
   label: string;
   description?: string;
-  onUpload: (file: File | null) => void;
+  onUpload: (file: File | undefined) => void;
   value: File | undefined;
   className?: string;
 }
@@ -73,7 +73,7 @@ export default function UploadCard({
 
   const clearFile = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onUpload(null);
+    onUpload(undefined);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }

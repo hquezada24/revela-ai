@@ -35,7 +35,15 @@ const LANGUAGES = [
   { code: "ES", label: "Español", flag: "🇪🇸" },
   { code: "FR", label: "Français", flag: "🇫🇷" },
   { code: "DE", label: "Deutsch", flag: "🇩🇪" },
+  { code: "PT", label: "Português", flag: "🇧🇷" },
+  { code: "IT", label: "Italiano", flag: "🇮🇹" },
+  { code: "TR", label: "Türkçe", flag: "🇹🇷" },
   { code: "JA", label: "日本語", flag: "🇯🇵" },
+  { code: "KR", label: "한국인", flag: "🇰🇷" },
+  { code: "HD", label: "Hindi", flag: "🇮🇳" },
+  { code: "RS", label: "Russian", flag: "🇷🇺" },
+  { code: "ID", label: "Indonesian", flag: "🇮🇩" },
+  { code: "TI", label: "Thai", flag: "🇹🇭" },
 ];
 
 const FEATURE_ITEMS = [

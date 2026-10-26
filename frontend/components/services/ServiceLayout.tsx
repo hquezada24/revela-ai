@@ -45,7 +45,9 @@ export default function ServiceLayout({
   currentSlug,
 }: ServiceLayoutProps) {
   // Filter out current service for "Related Services"
-  const relatedServices = SERVICES_DATA.filter((s) => s.slug !== currentSlug).slice(0, 3);
+  const relatedServices = SERVICES_DATA.filter(
+    (s) => s.slug !== currentSlug,
+  ).slice(0, 3);
 
   return (
     <div className="bg-bg min-h-screen flex flex-col">
@@ -80,7 +82,9 @@ export default function ServiceLayout({
 
       {/* Examples Grid Section */}
       {examples.length > 0 && (
-        <div style={{ background: C.surface, borderTop: `1px solid ${C.border}` }}>
+        <div
+          style={{ background: C.surface, borderTop: `1px solid ${C.border}` }}
+        >
           <Section className="py-20">
             <div className="mb-10 text-center lg:text-left">
               <span
@@ -114,7 +118,10 @@ export default function ServiceLayout({
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-                    <span className="text-xs font-semibold text-white" style={{ fontFamily: FONT_UI }}>
+                    <span
+                      className="text-xs font-semibold text-white"
+                      style={{ fontFamily: FONT_UI }}
+                    >
                       {ex.label || "Style transformation"}
                     </span>
                   </div>
@@ -148,7 +155,11 @@ export default function ServiceLayout({
             </h2>
           </div>
 
-          <AccordionPrimitive.Root type="single" collapsible className="space-y-3">
+          <AccordionPrimitive.Root
+            type="single"
+            collapsible
+            className="space-y-3"
+          >
             {faqItems.map(({ q, a }, i) => (
               <AccordionPrimitive.Item
                 key={i}
@@ -175,7 +186,10 @@ export default function ServiceLayout({
                     />
                   </AccordionPrimitive.Trigger>
                 </AccordionPrimitive.Header>
-                <AccordionPrimitive.Content className="overflow-hidden" style={{ fontSize: 0 }}>
+                <AccordionPrimitive.Content
+                  className="overflow-hidden"
+                  style={{ fontSize: 0 }}
+                >
                   <p
                     className="px-6 pb-5 text-sm leading-relaxed"
                     style={{ fontFamily: FONT_UI, color: C.muted }}
@@ -190,7 +204,9 @@ export default function ServiceLayout({
       </div>
 
       {/* Related Services Section */}
-      <div style={{ background: C.surface, borderTop: `1px solid ${C.border}` }}>
+      <div
+        style={{ background: C.surface, borderTop: `1px solid ${C.border}` }}
+      >
         <Section className="py-20">
           <div className="mb-10 text-center lg:text-left">
             <span
@@ -234,7 +250,11 @@ export default function ServiceLayout({
                         border: `1px solid ${C.border}`,
                       }}
                     >
-                      <Icon size={16} style={{ color: C.pink }} className="group-hover:scale-110 transition-transform duration-200" />
+                      <Icon
+                        size={16}
+                        style={{ color: C.pink }}
+                        className="group-hover:scale-110 transition-transform duration-200"
+                      />
                     </div>
                     <div className="flex items-center gap-2 mb-2">
                       <h3
@@ -256,7 +276,14 @@ export default function ServiceLayout({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs" style={{ fontFamily: FONT_UI, color: C.muted, lineHeight: 1.5 }}>
+                    <p
+                      className="text-xs"
+                      style={{
+                        fontFamily: FONT_UI,
+                        color: C.muted,
+                        lineHeight: 1.5,
+                      }}
+                    >
                       {service.desc}
                     </p>
                   </div>
