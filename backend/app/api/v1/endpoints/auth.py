@@ -3,18 +3,21 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlmodel import Session
-
-from app.core.security import create_access_token, COOKIE_NAME
+from app.core.auth import get_current_user
+from app.core.security import COOKIE_NAME, create_access_token
 from app.db.database import get_session
-from app.schemas.user import UserCreate, UserAuthentication
+from app.schemas.user import (
+    CurrentUser,
+    # DeleteAccountRequest,
+    UserAuthentication,
+    UserCreate,
+)
 from app.services.user_service import (
     authenticate_user,
     create_user,
 )
-from app.schemas.user import CurrentUser, DeleteAccountRequest
-from app.core.auth import get_current_user
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlmodel import Session
 
 router = APIRouter()
 
@@ -56,7 +59,7 @@ async def login(response: Response, db: db_dependency, user_data: UserAuthentica
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid credentials.",
+            detail="Datos incorrectos",
         )
     token = create_access_token(user.email, user.id, timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     _set_auth_cookie(response, token)

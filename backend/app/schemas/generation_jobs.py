@@ -38,7 +38,7 @@ class InputData(BaseModel):
     le=3,  # less than or equal (<= 3)
     description="Number of output images (1-3)"
     )
-  prompt: str
+  prompt: str | None = None
   
   @field_validator('prompt')
   @classmethod
@@ -86,7 +86,7 @@ class JobBase(SQLModel):
         default_factory=list,
         min_length=1,  # Validación Pydantic
         max_length=1,  # Validación Pydantic
-        description="Should containe exactly 1 image key",
+        description="Should contain exactly 1 image key",
         sa_column=Column(ARRAY(String), nullable=True)  # ← ESTO ES CRÍTICO
     )
 
