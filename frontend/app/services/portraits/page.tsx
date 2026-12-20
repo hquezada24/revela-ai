@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Camera, Crop, Images, Wand2 } from "lucide-react";
+import { useEffect, useState, useRef, useCallback } from "react";
+import { Camera, Crop, Wand2, ChevronDown, Check } from "lucide-react";
 import C from "@/styles/colors";
 import { FONT_UI } from "@/styles/fonts";
 import ServiceLayout from "@/components/services/ServiceLayout";
@@ -24,11 +24,11 @@ import useJob from "@/hooks/useJob";
 import usePresignedURL from "@/hooks/usePresignedURL";
 import useUploadToR2 from "@/hooks/useUploadToR2";
 import useAuth from "@/hooks/useAuth";
+import useClickOutside from "@/hooks/useClickOutside";
 import LoginDialog from "@/components/auth/LoginDialog";
 
 type PortraitStyle = "studio" | "executive" | "creative" | "cinematic";
-type Aspect = "1:1" | "3:4" | "4:5";
-type Count = 1 | 2 | 3;
+export type Aspect = "1:1" | "3:4" | "4:5" | "9:16" | "16:9" | "4:3" | "21:9";
 type PortraitDraft = Partial<z.infer<typeof PromptSchema>>;
 
 const STYLE_OPTIONS: { id: PortraitStyle; label: string; badge?: string }[] = [
@@ -38,16 +38,63 @@ const STYLE_OPTIONS: { id: PortraitStyle; label: string; badge?: string }[] = [
   { id: "cinematic", label: "Cinematic Contrast" },
 ];
 
-const ASPECT_OPTIONS: { id: Aspect; label: string }[] = [
-  { id: "3:4", label: "3:4 Portrait" },
-  { id: "4:5", label: "4:5 Feed" },
-  { id: "1:1", label: "1:1 Square" },
-];
+interface AspectOption {
+  id: Aspect;
+  label: string;
+  badge?: string;
+  description: string;
+  boxClass: string;
+}
 
-const COUNT_OPTIONS: { id: Count; label: string }[] = [
-  { id: 1, label: "1 image" },
-  { id: 2, label: "2 images" },
-  { id: 3, label: "3 images" },
+const ASPECT_OPTIONS: AspectOption[] = [
+  {
+    id: "3:4",
+    label: "3:4 Portrait",
+    badge: "Default",
+    description: "Standard headshot & executive portrait",
+    boxClass: "w-3 h-4",
+  },
+  {
+    id: "1:1",
+    label: "1:1 Square",
+    badge: "Instagram",
+    description: "Avatars, profile pictures & Instagram square posts",
+    boxClass: "w-3.5 h-3.5",
+  },
+  {
+    id: "4:5",
+    label: "4:5 Portrait",
+    badge: "Instagram",
+    description: "Instagram feed posts (maximum feed height)",
+    boxClass: "w-3 h-3.5",
+  },
+  {
+    id: "9:16",
+    label: "9:16 Vertical",
+    badge: "Phone Wallpaper",
+    description: "Instagram Stories, Reels, TikTok & mobile wallpapers",
+    boxClass: "w-2.5 h-4.5",
+  },
+  {
+    id: "16:9",
+    label: "16:9 Landscape",
+    badge: "YouTube / Desktop",
+    description: "YouTube wallpapers/banners, video thumbnails & desktop",
+    boxClass: "w-4.5 h-2.5",
+  },
+  {
+    id: "4:3",
+    label: "4:3 Classic",
+    description: "Standard landscape & classic editorial print",
+    boxClass: "w-4 h-3",
+  },
+  {
+    id: "21:9",
+    label: "21:9 Ultrawide",
+    badge: "Cinematic",
+    description: "Ultrawide monitor wallpaper & cinematic landscape",
+    boxClass: "w-5 h-2",
+  },
 ];
 
 const EXAMPLES = [
@@ -75,6 +122,13 @@ const EXAMPLES = [
 
 export default function PortraitsServicePage() {
   const [loginOpen, setLoginOpen] = useState(false);
+  const [aspectDropdownOpen, setAspectDropdownOpen] = useState(false);
+  const aspectRef = useRef<HTMLDivElement>(null);
+  useClickOutside(
+    aspectRef,
+    useCallback(() => setAspectDropdownOpen(false), []),
+  );
+
   const { user } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -91,26 +145,30 @@ export default function PortraitsServicePage() {
     error,
     isError,
   } = useGeneratePortrait();
-  const [input, setInput] = useState<PortraitDraft>({});
-  const [file, setFile] = useState<File>();
+  const [input, setInput] = useState<PortraitDraft>({
+    style: "studio",
+    aspect: "3:4",
+  });
+  const [file, setFile] = useState<File | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
   const { data: job } = useJob(jobId);
   const { mutateAsync: getPresignedURL } = usePresignedURL();
   const { mutateAsync: uploadToR2 } = useUploadToR2();
   const canGenerate =
-    PromptSchema.safeParse(input).success && file !== undefined;
+    PromptSchema.safeParse(input).success && Boolean(file);
+
+  const selectedAspect =
+    ASPECT_OPTIONS.find((a) => a.id === input?.aspect) || ASPECT_OPTIONS[0];
 
   useEffect(() => {
     if (!file) {
       setBeforePreviewUrl(undefined);
       return;
     }
-    if (file) {
-      setFileInfo({
-        filename: file.name,
-        content_type: file.type,
-      });
-    }
+    setFileInfo({
+      filename: file.name,
+      content_type: file.type,
+    });
     const url = URL.createObjectURL(file);
     setBeforePreviewUrl(url);
     return () => URL.revokeObjectURL(url);
@@ -122,7 +180,7 @@ export default function PortraitsServicePage() {
     console.log("[Frontend:generate] 📁 File info:", fileInfo);
 
     try {
-      if (!canGenerate) {
+      if (!canGenerate || !file) {
         console.warn("[Frontend:generate] ⚠️ canGenerate=false, abortando");
         return;
       }
@@ -168,17 +226,17 @@ export default function PortraitsServicePage() {
       console.log(
         "[Frontend:generate] 🎨 4. Enviando job de generación al backend...",
       );
-      const job = await generatePortrait({
+      const createdJob = await generatePortrait({
         input_data: data,
         tool: "portrait",
         input_image_keys: [presignedURL.object_key],
       });
-      console.log("[Frontend:generate] ✅ 4. Job creado:", job);
+      console.log("[Frontend:generate] ✅ 4. Job creado:", createdJob);
 
-      setJobId(job.id);
+      setJobId(createdJob.id);
       console.log(
         "[Frontend:generate] ⏳ 5. Esperando resultado del job ID:",
-        job.id,
+        createdJob.id,
       );
     } catch (error) {
       console.error("[Frontend:generate] 💥 Error en el flujo:", error);
@@ -199,13 +257,13 @@ export default function PortraitsServicePage() {
     );
 
     if (job.status === "completed") {
-      const resultUrl =
-        job.output?.image_url ?? job.output?.images?.[0] ?? undefined;
+      const completedUrl: string | undefined =
+        (job.output?.images?.[0] as string | undefined) ?? undefined;
       console.log(
         "[Frontend:polling] 🎉 Completado! URL resultado:",
-        resultUrl,
+        completedUrl,
       );
-      setResultUrl(resultUrl);
+      setResultUrl(completedUrl);
       setIsGenerating(false);
     }
 
@@ -224,6 +282,21 @@ export default function PortraitsServicePage() {
     setResultUrl(undefined);
   };
 
+  const handleGenerateClick = () => {
+    if (!user) {
+      setLoginOpen(true);
+      return;
+    }
+
+    const result = PromptSchema.safeParse(input);
+    if (!result.success) {
+      console.error(result.error);
+      return;
+    }
+
+    generate(fileInfo, result.data);
+  };
+
   return (
     <div className="bg-bg min-h-screen">
       <ServiceHeader
@@ -240,14 +313,12 @@ export default function PortraitsServicePage() {
           <div>
             <UploadCard
               label="Upload Portrait"
-              description="Front-facing photos work best"
+              description="Front-facing photos work best • JPG, PNG, WebP"
               value={file}
-              onUpload={(file) => {
-                // if (!file) return;
-                setFile(file);
-              }}
+              onUpload={(uploadedFile) => setFile(uploadedFile)}
             />
 
+            {/* Style Preset Option */}
             <div className="mt-6">
               <div className="flex items-center gap-2 mb-3">
                 <Wand2 size={14} style={{ color: C.pink }} />
@@ -276,7 +347,8 @@ export default function PortraitsServicePage() {
               </div>
             </div>
 
-            <div className="mt-6">
+            {/* Aspect Ratio Dropdown */}
+            <div className="mt-6" ref={aspectRef}>
               <div className="flex items-center gap-2 mb-3">
                 <Crop size={14} style={{ color: C.pink }} />
                 <span
@@ -286,84 +358,222 @@ export default function PortraitsServicePage() {
                   Aspect Ratio
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                {ASPECT_OPTIONS.map((o) => (
-                  <OptionCard
-                    key={o.id}
-                    selected={input?.aspect === o.id}
-                    onClick={() =>
-                      setInput((prev: PortraitDraft) => ({
-                        ...prev,
-                        aspect: o.id,
-                      }))
-                    }
-                    label={o.label}
-                  />
-                ))}
-              </div>
-            </div>
 
-            <div className="mt-6">
-              <div className="flex items-center gap-2 mb-3">
-                <Images size={14} style={{ color: C.pink }} />
-                <span
-                  className="text-sm font-bold uppercase tracking-wider"
-                  style={{ fontFamily: FONT_UI, color: C.text }}
-                >
-                  Output Count
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                {COUNT_OPTIONS.map((o) => (
-                  <OptionCard
-                    key={o.id}
-                    selected={input?.count === o.id}
-                    onClick={() =>
-                      setInput((prev: PortraitDraft) => ({
-                        ...prev,
-                        count: o.id,
-                      }))
-                    }
-                    label={o.label}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <AdvancedSettings title="Optional Instructions">
-              <div className="space-y-2">
-                <label
-                  className="text-sm font-semibold"
-                  style={{ fontFamily: FONT_UI, color: C.text }}
-                >
-                  Additional notes
-                </label>
-                <textarea
-                  value={input?.prompt ?? ""}
-                  onChange={(e) =>
-                    setInput((prev: PortraitDraft) => ({
-                      ...prev,
-                      prompt: e.target.value,
-                    }))
-                  }
-                  placeholder="Ex: neutral background, subtle smile, no heavy retouching..."
-                  className="w-full rounded-2xl p-3 text-sm outline-none"
+              {/* Dropdown Container */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAspectDropdownOpen((prev) => !prev)}
+                  className="w-full flex items-center justify-between rounded-2xl p-3.5 transition-all duration-200 cursor-pointer text-left"
                   style={{
-                    fontFamily: FONT_UI,
-                    color: C.text,
-                    background: "rgba(255,255,255,0.03)",
-                    border: `1px solid ${C.border}`,
-                    minHeight: 92,
-                    resize: "vertical",
+                    background: aspectDropdownOpen
+                      ? "rgba(255,255,255,0.06)"
+                      : C.glass,
+                    border: `1px solid ${aspectDropdownOpen ? C.pink : C.border}`,
+                    boxShadow: aspectDropdownOpen
+                      ? "0 0 16px rgba(236,72,153,0.15)"
+                      : "none",
                   }}
-                />
-              </div>
-            </AdvancedSettings>
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                      style={{
+                        background: "rgba(255,255,255,0.04)",
+                        border: `1px solid ${C.border}`,
+                      }}
+                    >
+                      <div
+                        className={`rounded-xs border border-pink-400 ${selectedAspect.boxClass}`}
+                        style={{
+                          background: "rgba(236,72,153,0.2)",
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="text-sm font-semibold text-white"
+                          style={{ fontFamily: FONT_UI }}
+                        >
+                          {selectedAspect.label}
+                        </span>
+                        {selectedAspect.badge && (
+                          <span
+                            className="rounded px-1.5 py-0.5 text-[10px] font-bold"
+                            style={{
+                              background: "rgba(236,72,153,0.12)",
+                              color: C.pink,
+                              border: "1px solid rgba(236,72,153,0.25)",
+                            }}
+                          >
+                            {selectedAspect.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className="text-xs truncate max-w-[210px] sm:max-w-[260px]"
+                        style={{ fontFamily: FONT_UI, color: C.muted }}
+                      >
+                        {selectedAspect.description}
+                      </p>
+                    </div>
+                  </div>
 
+                  <ChevronDown
+                    size={16}
+                    className="shrink-0 transition-transform duration-200"
+                    style={{
+                      color: C.muted,
+                      transform: aspectDropdownOpen
+                        ? "rotate(180deg)"
+                        : "rotate(0deg)",
+                    }}
+                  />
+                </button>
+
+                {/* Dropdown Menu */}
+                {aspectDropdownOpen && (
+                  <div
+                    className="absolute left-0 right-0 mt-2 rounded-2xl py-2 overflow-hidden shadow-2xl z-50 max-h-80 overflow-y-auto"
+                    style={{
+                      background: "#130B24",
+                      border: `1px solid ${C.border}`,
+                      boxShadow: "0 16px 48px rgba(0,0,0,0.6)",
+                    }}
+                  >
+                    {ASPECT_OPTIONS.map((item) => {
+                      const isSelected = item.id === selectedAspect.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setInput((prev: PortraitDraft) => ({
+                              ...prev,
+                              aspect: item.id,
+                            }));
+                            setAspectDropdownOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between px-4 py-3 text-left transition-colors duration-150 cursor-pointer ${
+                            isSelected
+                              ? "bg-[rgba(236,72,153,0.1)]"
+                              : "hover:bg-[rgba(255,255,255,0.05)]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                              style={{
+                                background: isSelected
+                                  ? "rgba(236,72,153,0.15)"
+                                  : "rgba(255,255,255,0.03)",
+                                border: `1px solid ${isSelected ? C.pink : C.border}`,
+                              }}
+                            >
+                              <div
+                                className={`rounded-xs border ${
+                                  isSelected
+                                    ? "border-pink-400 bg-[rgba(236,72,153,0.3)]"
+                                    : "border-white/40"
+                                } ${item.boxClass}`}
+                              />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`text-sm font-semibold ${
+                                    isSelected
+                                      ? "text-pink-400"
+                                      : "text-white"
+                                  }`}
+                                  style={{ fontFamily: FONT_UI }}
+                                >
+                                  {item.label}
+                                </span>
+                                {item.badge && (
+                                  <span
+                                    className="rounded px-1.5 py-0.5 text-[9px] font-bold"
+                                    style={{
+                                      background: isSelected
+                                        ? "rgba(236,72,153,0.2)"
+                                        : "rgba(255,255,255,0.08)",
+                                      color: isSelected ? C.pink : C.muted,
+                                      border: `1px solid ${
+                                        isSelected
+                                          ? "rgba(236,72,153,0.4)"
+                                          : C.border
+                                      }`,
+                                    }}
+                                  >
+                                    {item.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <p
+                                className="text-xs"
+                                style={{
+                                  fontFamily: FONT_UI,
+                                  color: isSelected ? "#e2e8f0" : C.muted,
+                                }}
+                              >
+                                {item.description}
+                              </p>
+                            </div>
+                          </div>
+
+                          {isSelected && (
+                            <Check
+                              size={15}
+                              className="text-pink-400 shrink-0 ml-2"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Optional Instructions */}
+            <div className="mt-6">
+              <AdvancedSettings title="Optional Instructions">
+                <div className="space-y-2">
+                  <label
+                    className="text-sm font-semibold"
+                    style={{ fontFamily: FONT_UI, color: C.text }}
+                  >
+                    Additional notes
+                  </label>
+                  <textarea
+                    value={input?.prompt ?? ""}
+                    onChange={(e) =>
+                      setInput((prev: PortraitDraft) => ({
+                        ...prev,
+                        prompt: e.target.value,
+                      }))
+                    }
+                    placeholder="Ex: neutral background, subtle smile, no heavy retouching..."
+                    className="w-full rounded-2xl p-3 text-sm outline-none transition-all focus:border-pink-500"
+                    style={{
+                      fontFamily: FONT_UI,
+                      color: C.text,
+                      background: "rgba(255,255,255,0.03)",
+                      border: `1px solid ${C.border}`,
+                      minHeight: 92,
+                      resize: "vertical",
+                    }}
+                  />
+                </div>
+              </AdvancedSettings>
+            </div>
+
+            {/* Generate Button & Feedback */}
             <div className="mt-6">
               {isError && (
                 <p
-                  className="text-sm mb-3 text-center text-pink-500"
+                  className="text-sm mb-3 text-center text-pink-500 font-medium"
                   style={{ fontFamily: FONT_UI }}
                 >
                   {error instanceof Error ? error.message : "Process failed"}
@@ -378,23 +588,7 @@ export default function PortraitsServicePage() {
                 </p>
               )}
               <GenerateButton
-                onClick={() => {
-                  if (!user) {
-                    setLoginOpen(true);
-                    return;
-                  }
-
-                  const result = PromptSchema.safeParse(input);
-
-                  if (!result.success) {
-                    console.error(result.error);
-                    return;
-                  }
-
-                  generate(fileInfo, result.data);
-
-                  // generate({ input_data: result.data, tool: "portrait" });
-                }}
+                onClick={handleGenerateClick}
                 loading={isGenerating}
                 disabled={!canGenerate}
                 text="Generate portraits"
@@ -417,3 +611,4 @@ export default function PortraitsServicePage() {
     </div>
   );
 }
+

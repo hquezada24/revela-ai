@@ -5,16 +5,9 @@ const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export const PromptSchema = z.object({
   style: z.enum(["studio", "executive", "creative", "cinematic"]),
-  aspect: z.enum(["1:1", "3:4", "4:5"]),
-  count: z.int(),
+  aspect: z.enum(["1:1", "3:4", "4:5", "9:16", "16:9", "4:3", "21:9"]),
+  count: z.number().int().optional().default(1),
   prompt: z.string().nullish(),
-  // image: z
-  //   .instanceof(File, { message: "Please select a valid file." })
-  //   .refine((file) => file.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
-  //   .refine(
-  //     (file) => ACCEPTED_IMAGE_TYPES.includes(file.type),
-  //     "Only .jpg, .png and .webp formats are supported.",
-  //   ),
 });
 
 export type Prompt = z.infer<typeof PromptSchema>;
