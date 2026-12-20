@@ -29,11 +29,16 @@ class Aspect(str, Enum):
     ONE_TO_ONE = "1:1"
     THREE_TO_FOUR = "3:4"
     FOUR_TO_FIVE = "4:5"
+    NINE_TO_SIXTEEN = "9:16"
+    SIXTEEN_TO_NINE = "16:9"
+    FOUR_TO_THREE = "4:3"
+    TWENTY_ONE_TO_NINE = "21:9"
 
 class InputData(BaseModel):
   style: Style
   aspect: Aspect
   count: int = Field(
+    default=1,
     ge=1,  # greater than or equal (>= 1)
     le=3,  # less than or equal (<= 3)
     description="Number of output images (1-3)"
@@ -42,7 +47,9 @@ class InputData(BaseModel):
   
   @field_validator('prompt')
   @classmethod
-  def validate_prompt_quality(cls, v: str) -> str:
+  def validate_prompt_quality(cls, v: str | None) -> str | None:
+    if not v:
+        return v
     # Evitar prompts con demasiadas comas o repetición
     if v.count(',') > 20:
         raise ValueError('Prompt has too many commas, please simplify')
@@ -58,7 +65,9 @@ class InputData(BaseModel):
 
   @field_validator('prompt')
   @classmethod
-  def validate_prompt_structure(cls, v: str) -> str:
+  def validate_prompt_structure(cls, v: str | None) -> str | None:
+    if not v:
+        return v
     # Advertir si no tiene sujeto claro (muy básico)
     if len(v.split()) < 3:
         raise ValueError('Prompt is too short, please describe what you want to generate')
@@ -71,7 +80,9 @@ class InputData(BaseModel):
 
   @field_validator('prompt')
   @classmethod
-  def normalize_prompt(cls, v: str) -> str:
+  def normalize_prompt(cls, v: str | None) -> str | None:
+    if not v:
+        return v
     # Remover caracteres de control
     v = re.sub(r'[\x00-\x1F\x7F]', '', v)
     
