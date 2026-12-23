@@ -6,8 +6,9 @@ const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const PromptSchema = z.object({
   style: z.enum(["studio", "executive", "creative", "cinematic"]),
   aspect: z.enum(["1:1", "3:4", "4:5", "9:16", "16:9", "4:3", "21:9"]),
-  count: z.number().int().optional().default(1),
+  count: z.number().int().default(1),
   prompt: z.string().nullish(),
+  quality: z.enum(["standard", "hd"]).default("standard"),
 });
 
 export type Prompt = z.infer<typeof PromptSchema>;

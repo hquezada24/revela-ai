@@ -21,6 +21,12 @@ XAI_ASPECT_RATIOS = {
     "21:9": "20:9",
 }
 
+# Maps our quality tiers to xAI (resolution, quality) settings.
+XAI_QUALITY_SETTINGS = {
+    "standard": ("1k", "medium"),
+    "hd": ("2k", "medium"),
+}
+
 STYLE_DIRECTIONS = {
     "studio": (
         "professional studio headshot, soft even lighting, "
@@ -105,6 +111,7 @@ def generate_images(
     aspect: str,
     count: int,
     input_images: list[tuple[bytes, str]],
+    quality: str = "standard",
 ) -> list[tuple[bytes, str]]:
 
     if count < 1:
@@ -117,6 +124,9 @@ def generate_images(
     model = os.getenv("XAI_IMAGE_MODEL", DEFAULT_MODEL)
     full_prompt = _build_prompt(prompt=prompt, style=style)
     aspect_ratio = XAI_ASPECT_RATIOS.get(aspect, "1:1")
+    resolution, image_quality = XAI_QUALITY_SETTINGS.get(
+        quality, XAI_QUALITY_SETTINGS["standard"]
+    )
 
     file_ids: list[str] = []
 
@@ -140,6 +150,8 @@ def generate_images(
                 n=count,
                 image_file_ids=file_ids,
                 aspect_ratio=aspect_ratio,
+                resolution=resolution,
+                quality=image_quality,
                 image_format="base64",
             )
         except grpc.RpcError as exc:

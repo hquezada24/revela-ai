@@ -34,6 +34,10 @@ class Aspect(str, Enum):
     FOUR_TO_THREE = "4:3"
     TWENTY_ONE_TO_NINE = "21:9"
 
+class Quality(str, Enum): 
+    STANDARD = "standard"
+    HD = "hd"
+
 class InputData(BaseModel):
   style: Style
   aspect: Aspect
@@ -44,6 +48,7 @@ class InputData(BaseModel):
     description="Number of output images (1-3)"
     )
   prompt: str | None = None
+  quality: Quality = Quality.STANDARD
   
   @field_validator('prompt')
   @classmethod

@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
-import { Camera, Crop, Wand2, ChevronDown, Check } from "lucide-react";
+import {
+  Camera,
+  Crop,
+  Wand2,
+  ChevronDown,
+  Check,
+  Sparkles,
+} from "lucide-react";
 import C from "@/styles/colors";
 import { FONT_UI } from "@/styles/fonts";
 import ServiceLayout from "@/components/services/ServiceLayout";
@@ -36,6 +43,13 @@ const STYLE_OPTIONS: { id: PortraitStyle; label: string; badge?: string }[] = [
   { id: "executive", label: "Executive Clean" },
   { id: "creative", label: "Creative Editorial" },
   { id: "cinematic", label: "Cinematic Contrast" },
+];
+
+type Quality = "standard" | "hd";
+
+const QUALITY_OPTIONS: { id: Quality; label: string; badge?: string }[] = [
+  { id: "standard", label: "Standard" },
+  { id: "hd", label: "HD", badge: "Sharper" },
 ];
 
 interface AspectOption {
@@ -148,6 +162,7 @@ export default function PortraitsServicePage() {
   const [input, setInput] = useState<PortraitDraft>({
     style: "studio",
     aspect: "3:4",
+    quality: "standard",
   });
   const [file, setFile] = useState<File | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
@@ -533,6 +548,35 @@ export default function PortraitsServicePage() {
                     })}
                   </div>
                 )}
+              </div>
+            </div>
+
+            {/* Quality Option */}
+            <div className="mt-6">
+              <div className="flex items-center gap-2 mb-3">
+                <Sparkles size={14} style={{ color: C.pink }} />
+                <span
+                  className="text-sm font-bold uppercase tracking-wider"
+                  style={{ fontFamily: FONT_UI, color: C.text }}
+                >
+                  Quality
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {QUALITY_OPTIONS.map((o) => (
+                  <OptionCard
+                    key={o.id}
+                    selected={input?.quality === o.id}
+                    onClick={() =>
+                      setInput((prev: PortraitDraft) => ({
+                        ...prev,
+                        quality: o.id,
+                      }))
+                    }
+                    label={o.label}
+                    badge={o.badge}
+                  />
+                ))}
               </div>
             </div>
 

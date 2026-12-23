@@ -73,7 +73,8 @@ def generate_portrait_task(job_id: int):
             aspect = str(input_data.get("aspect") or "1:1")
             prompt = str(input_data.get("prompt") or "")
             count = int(input_data.get("count") or 1)
-            print(f"[Worker] 🎨 Parámetros xAI — style='{style}', aspect='{aspect}', count={count}, prompt='{prompt}'")
+            quality = str(input_data.get("quality") or "standard")
+            print(f"[Worker] 🎨 Parámetros xAI — style='{style}', aspect='{aspect}', count={count}, quality='{quality}', prompt='{prompt}'")
 
             job.progress = 50
             job.updated_at = _utc_now()
@@ -87,6 +88,7 @@ def generate_portrait_task(job_id: int):
                 aspect=aspect,
                 count=count,
                 input_images=input_images,
+                quality=quality,
             )
             print(f"[Worker] ✅ xAI respondió: {len(generated_images)} imagen(es) generada(s)")
 
