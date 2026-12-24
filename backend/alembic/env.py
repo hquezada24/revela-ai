@@ -35,6 +35,8 @@ from app.models.subscriptions import Subscription  # noqa: F401, E402
 from app.models.stylist_conversations import StylistConversation  # noqa: F401, E402
 from app.models.stylist_messages import StylistMessage  # noqa: F401, E402
 from app.models.glow_up_plans import GlowUpPlan  # noqa: F401, E402
+from app.models.plans import Plan  # noqa: F401, E402
+from app.models.token_transactions import TokenTransaction  # noqa: F401, E402
 
 target_metadata = SQLModel.metadata
 

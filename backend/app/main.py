@@ -53,4 +53,4 @@ app.include_router(uploads.router, prefix="/api/v1/uploads/presign", tags=["uplo
 
 # Creates all tables if they don't exist (useful in development).
 # In production, use Alembic for migrations.
-SQLModel.metadata.create_all(engine)
+# SQLModel.metadata.create_all(engine)

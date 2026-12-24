@@ -11,6 +11,7 @@ from app.models.generation_jobs import Job
 from app.models.users import User
 from app.schemas.generation_jobs import JobStatus
 from app.services.r2_storage_service import R2StorageService
+from app.services.token_service import refund_tokens
 
 
 def _utc_now() -> datetime:
@@ -130,7 +131,8 @@ def generate_portrait_task(job_id: int):
             print(f"[Worker] 💥 Traceback:\n{tb}")
             session.rollback()
 
-            failed_job = session.get(Job, job_id)
+            # Lock the job row so the refund cannot run twice in parallel
+            failed_job = session.get(Job, job_id, with_for_update=True)
             if failed_job is None:
                 return
 
@@ -139,5 +141,9 @@ def generate_portrait_task(job_id: int):
             failed_job.completed_at = _utc_now()
             failed_job.updated_at = _utc_now()
             session.add(failed_job)
+            new_balance = refund_tokens(session, job_id)
+            # FAILED status and refund are committed together
             session.commit()
             print(f"[Worker] 💥 job_id={job_id} marcado como FAILED en BD")
+            if new_balance is not None:
+                print(f"[Worker] 💸 Tokens reembolsados para job_id={job_id}. Saldo={new_balance}")

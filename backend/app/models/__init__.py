@@ -8,6 +8,8 @@ from app.models.subscriptions import Subscription
 from app.models.transformations import Transformation
 from app.models.stylist_conversations import StylistConversation
 from app.models.stylist_messages import StylistMessage
+from app.models.plans import Plan
+from app.models.token_transactions import TokenTransaction
 
 __all__ = [
     "User",
@@ -18,4 +20,6 @@ __all__ = [
     "Transformation",
     "StylistConversation",
     "StylistMessage",
+    "Plan",
+    "TokenTransaction",
 ]

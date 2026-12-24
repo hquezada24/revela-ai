@@ -1,0 +1,32 @@
+# app/models/token_transactions.py
+
+from datetime import datetime, timezone
+from enum import Enum
+
+from sqlmodel import SQLModel, Field
+
+
+class TokenTransactionReason(str, Enum):
+    MONTHLY_GRANT = "monthly_grant"
+    GENERATION = "generation"
+    REFUND = "refund"
+
+
+class TokenTransaction(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+
+    user_id: int = Field(foreign_key="user.id", index=True)
+
+    # Positive when tokens are added, negative when they are spent
+    amount: int
+
+    reason: TokenTransactionReason
+
+    job_id: int | None = Field(default=None, foreign_key="job.id")
+
+    # User balance right after this transaction, for auditing
+    balance_after: int
+
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )

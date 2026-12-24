@@ -12,6 +12,12 @@ class User(UserBase, table=True):
     onboarding_completed: bool = Field(
         default=False,
     )
+
+    # server_default fills existing rows when the column is added
+    token_balance: int = Field(
+        default=0,
+        sa_column_kwargs={"server_default": "0"},
+    )
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)
     )

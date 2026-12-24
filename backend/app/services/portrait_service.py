@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 
 import magic
 from fastapi import HTTPException
@@ -8,6 +9,7 @@ from app.models.generation_jobs import Job
 from app.models.users import User
 from app.schemas.generation_jobs import JobCreate, JobStatus
 from app.services.r2_storage_service import R2StorageService
+from app.services.token_service import generation_cost, refund_tokens, spend_tokens
 from app.tasks.portrait_tasks import generate_portrait_task
 
 logger = logging.getLogger(__name__)
@@ -103,12 +105,41 @@ def create_portrait(db: Session, user_id: int, data: JobCreate, storage: R2Stora
     )
     
     db.add(job)
+    # flush assigns job.id without committing, so the charge can reference it
+    db.flush()
+
+    cost = generation_cost(data.input_data)
+    try:
+        new_balance = spend_tokens(db, user_id, cost, job.id)
+    except HTTPException:
+        # Not enough tokens: discard the job as well
+        db.rollback()
+        print(f"[Service:portrait] 🚫 Tokens insuficientes — user_id={user_id}, costo={cost}")
+        raise
+
+    # Job and charge are committed together
     db.commit()
     db.refresh(job)
-    print(f"[Service:portrait] 💾 Job guardado en BD — id={job.id}")
+    print(f"[Service:portrait] 💾 Job guardado en BD — id={job.id}, costo={cost}, saldo={new_balance}")
     
     # Encolar a Dramatiq
-    generate_portrait_task.send(job.id)
+    try:
+        generate_portrait_task.send(job.id)
+    except Exception as exc:
+        # The job was charged but will never run: fail it and refund
+        logger.exception(f"No se pudo encolar job_id={job.id}")
+        db.rollback()
+        failed_job = db.get(Job, job.id, with_for_update=True)
+        failed_job.status = JobStatus.FAILED
+        failed_job.error_message = f"Could not queue job: {exc}"
+        failed_job.updated_at = datetime.now(timezone.utc)
+        db.add(failed_job)
+        refund_tokens(db, job.id)
+        db.commit()
+        raise HTTPException(
+            status_code=503,
+            detail="Could not start the generation. Your tokens were refunded, please try again.",
+        )
     print(f"[Service:portrait] 📬 job_id={job.id} encolado")
     
     return job

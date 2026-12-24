@@ -10,7 +10,7 @@ class Subscription(SQLModel, table=True):
 
     user_id: int = Field(foreign_key="user.id")
 
-    plan: str = Field(max_length=50)
+    plan_id: int = Field(foreign_key="plan.id")
 
     status: str = Field(max_length=50)
 
