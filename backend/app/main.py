@@ -64,9 +64,6 @@ app.include_router(portraits.router, prefix="/api/v1/portraits", tags=["portrait
 app.include_router(jobs.router, prefix="/api/v1/jobs", tags=["jobs"])
 app.include_router(uploads.router, prefix="/api/v1/uploads/presign", tags=["uploads"])
 
-@app.get("/sentry-debug")
-async def trigger_error():
-    division_by_zero = 1 / 0
 # ---------------------------------------------------------------------------
 # Database
 # ---------------------------------------------------------------------------
