@@ -16,6 +16,9 @@ CONTENT_TYPE_EXTENSIONS = {
     "image/webp": "webp",
 }
 
+# DeleteObjects accepts at most 1000 keys per request
+DELETE_BATCH_SIZE = 1000
+
 
 class R2StorageService:
     def __init__(self):
@@ -103,6 +106,25 @@ class R2StorageService:
             params["ContentType"] = content_type
 
         self.client.put_object(**params)
+
+    def delete_objects(self, object_keys: list[str]) -> list[str]:
+        """
+        Delete the given keys and return the ones R2 failed to delete.
+        Keys that do not exist count as deleted, so retrying is safe.
+        """
+        failed: list[str] = []
+        for start in range(0, len(object_keys), DELETE_BATCH_SIZE):
+            batch = object_keys[start:start + DELETE_BATCH_SIZE]
+            response = self.client.delete_objects(
+                Bucket=self.bucket_name,
+                Delete={
+                    "Objects": [{"Key": key} for key in batch],
+                    # Quiet mode: the response only lists the errors
+                    "Quiet": True,
+                },
+            )
+            failed.extend(error["Key"] for error in response.get("Errors", []))
+        return failed
 
     def upload_object(
         self,

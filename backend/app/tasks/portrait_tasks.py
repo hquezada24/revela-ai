@@ -6,6 +6,8 @@ import sentry_sdk
 from sqlmodel import Session
 
 import app.tasks.broker  # noqa: F401
+# Registers the R2 cleanup actors in workers started for this module
+import app.tasks.storage_tasks  # noqa: F401
 from app.ai.xai_image import generate_images
 from app.core.observability import GENERIC_JOB_ERROR_MESSAGE
 from app.db.database import engine
