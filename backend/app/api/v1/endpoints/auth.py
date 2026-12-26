@@ -4,7 +4,12 @@ from datetime import timedelta
 from typing import Annotated
 
 from app.core.auth import get_current_user
-from app.core.security import COOKIE_NAME, create_access_token
+from app.core.security import (
+    COOKIE_DOMAIN,
+    COOKIE_NAME,
+    COOKIE_SECURE,
+    create_access_token,
+)
 from app.db.database import get_session
 from app.schemas.user import (
     CurrentUser,
@@ -33,8 +38,9 @@ def _set_auth_cookie(response: Response, token: str) -> None:
         key=COOKIE_NAME,
         value=token,
         httponly=True,
-        secure=False,   # Set to True in production (HTTPS only)
+        secure=COOKIE_SECURE,
         samesite="lax",
+        domain=COOKIE_DOMAIN,
         max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
 
@@ -71,6 +77,12 @@ async def login(response: Response, db: db_dependency, user_data: UserAuthentica
 # ---------------------------------------------------------------------------
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(response: Response):
-    response.delete_cookie(key=COOKIE_NAME, httponly=True, samesite="lax")
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+        domain=COOKIE_DOMAIN,
+    )
     return {"message": "Logged out successfully."}
 

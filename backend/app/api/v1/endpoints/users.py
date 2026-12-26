@@ -9,7 +9,7 @@ from app.schemas.user import CurrentUser, UserRead, DeleteAccountRequest
 from app.services.user_service import get_user_by_id, get_user_by_email, verify_password
 from fastapi import HTTPException
 from starlette import status
-from app.core.security import COOKIE_NAME
+from app.core.security import COOKIE_DOMAIN, COOKIE_NAME, COOKIE_SECURE
 from fastapi import Response
 
 router = APIRouter()
@@ -53,4 +53,10 @@ def delete_user(
         )
     from app.services.user_service import delete_account
     delete_account(db, current_user.id)
-    response.delete_cookie(key=COOKIE_NAME, httponly=True, samesite="lax")
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+        domain=COOKIE_DOMAIN,
+    )

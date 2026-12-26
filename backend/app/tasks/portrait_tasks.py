@@ -2,10 +2,12 @@ import traceback
 from datetime import datetime, timezone
 
 import dramatiq
+import sentry_sdk
 from sqlmodel import Session
 
 import app.tasks.broker  # noqa: F401
 from app.ai.xai_image import generate_images
+from app.core.observability import GENERIC_JOB_ERROR_MESSAGE
 from app.db.database import engine
 from app.models.generation_jobs import Job
 from app.models.users import User
@@ -129,6 +131,9 @@ def generate_portrait_task(job_id: int):
             tb = traceback.format_exc()
             print(f"[Worker] 💥 ERROR en job_id={job_id}: {exc}")
             print(f"[Worker] 💥 Traceback:\n{tb}")
+            with sentry_sdk.new_scope() as scope:
+                scope.set_tag("job_id", job_id)
+                sentry_sdk.capture_exception(exc)
             session.rollback()
 
             # Lock the job row so the refund cannot run twice in parallel
@@ -137,7 +142,8 @@ def generate_portrait_task(job_id: int):
                 return
 
             failed_job.status = JobStatus.FAILED
-            failed_job.error_message = str(exc)
+            # Internal details (e.g. raw xAI errors) stay in Sentry and the logs
+            failed_job.error_message = GENERIC_JOB_ERROR_MESSAGE
             failed_job.completed_at = _utc_now()
             failed_job.updated_at = _utc_now()
             session.add(failed_job)

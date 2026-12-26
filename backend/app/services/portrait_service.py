@@ -2,9 +2,11 @@ import logging
 from datetime import datetime, timezone
 
 import magic
+import sentry_sdk
 from fastapi import HTTPException
 from sqlmodel import Session
 
+from app.core.observability import GENERIC_JOB_ERROR_MESSAGE
 from app.models.generation_jobs import Job
 from app.models.users import User
 from app.schemas.generation_jobs import JobCreate, JobStatus
@@ -37,7 +39,7 @@ def validate_image_file(storage: R2StorageService, object_key: str) -> None:
         logger.exception(f"Error al leer objeto de R2: {object_key}")
         raise HTTPException(
             status_code=404,
-            detail=f"No se pudo acceder a la imagen: {e}"
+            detail="No se pudo acceder a la imagen."
         )
     
     # 3. Validar tamaño
@@ -128,10 +130,11 @@ def create_portrait(db: Session, user_id: int, data: JobCreate, storage: R2Stora
     except Exception as exc:
         # The job was charged but will never run: fail it and refund
         logger.exception(f"No se pudo encolar job_id={job.id}")
+        sentry_sdk.capture_exception(exc)
         db.rollback()
         failed_job = db.get(Job, job.id, with_for_update=True)
         failed_job.status = JobStatus.FAILED
-        failed_job.error_message = f"Could not queue job: {exc}"
+        failed_job.error_message = GENERIC_JOB_ERROR_MESSAGE
         failed_job.updated_at = datetime.now(timezone.utc)
         db.add(failed_job)
         refund_tokens(db, job.id)
