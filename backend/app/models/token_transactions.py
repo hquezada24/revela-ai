@@ -15,14 +15,14 @@ class TokenTransactionReason(str, Enum):
 class TokenTransaction(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
-    user_id: int = Field(foreign_key="user.id", index=True)
+    user_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
 
     # Positive when tokens are added, negative when they are spent
     amount: int
 
     reason: TokenTransactionReason
 
-    job_id: int | None = Field(default=None, foreign_key="job.id")
+    job_id: int | None = Field(default=None, foreign_key="job.id", ondelete="SET NULL")
 
     # User balance right after this transaction, for auditing
     balance_after: int

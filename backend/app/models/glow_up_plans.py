@@ -11,7 +11,7 @@ class GlowUpPlan(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
 
-    user_id: int = Field(foreign_key="user.id")
+    user_id: int = Field(foreign_key="user.id", ondelete="CASCADE")
 
     goal: str = Field(max_length=100)
 
