@@ -7,6 +7,7 @@ import GradText from "./GradText";
 import { FONT_UI } from "@/styles/fonts";
 import { ChevronDown } from "lucide-react";
 import { RETENTION, UPLOAD_MAX_HOURS } from "@/lib/legal";
+import { isServiceLaunched } from "@/lib/launch";
 
 const FAQS = [
   {
@@ -25,10 +26,15 @@ const FAQS = [
     q: "Does it work for everyone?",
     a: "Révéla is designed to work across all skin tones, face shapes, ages, and genders. Our AI models are trained on diverse datasets to ensure beautiful, accurate results for everyone.",
   },
-  {
-    q: "Are the recommendations personalized?",
-    a: "Yes. The AI Stylist learns your preferences, body type, lifestyle, and goals over time to deliver increasingly personalized advice the more you use it.",
-  },
+  // About the AI Stylist: shown only once it launches
+  ...(isServiceLaunched("ai-stylist")
+    ? [
+        {
+          q: "Are the recommendations personalized?",
+          a: "Yes. The AI Stylist learns your preferences, body type, lifestyle, and goals over time to deliver increasingly personalized advice the more you use it.",
+        },
+      ]
+    : []),
   {
     q: "Can I use Révéla on mobile devices?",
     a: "Révéla is fully responsive and optimized for mobile. A native iOS and Android app is coming soon with camera integration for real-time previews.",

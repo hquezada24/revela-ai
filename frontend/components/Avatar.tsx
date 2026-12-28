@@ -7,6 +7,7 @@ import useAuth from "@/hooks/useAuth";
 import C from "@/styles/colors";
 import { FONT_UI } from "@/styles/fonts";
 import Link from "next/link";
+import { SUBSCRIPTIONS_ENABLED } from "@/lib/launch";
 
 type AvatarProps = {
   email: string;
@@ -149,7 +150,7 @@ export default function Avatar({ email, size = "md" }: AvatarProps) {
                     }}
                   >
                     <Sparkles size={13} />
-                    Go Premium
+                    {SUBSCRIPTIONS_ENABLED ? "Go Premium" : "Buy tokens"}
                   </Link>
                 </div>
               )}

@@ -13,7 +13,7 @@ const FOOTER_LINKS: Record<string, { label: string; href: string }[]> = {
     { label: "How It Works", href: "#" },
     { label: "Pricing", href: "/pricing" },
     { label: "Gallery", href: "#" },
-    { label: "AI Stylist", href: "/services/ai-stylist" },
+    { label: "Portraits", href: "/services/portraits" },
   ],
   Company: [
     { label: "About", href: "#" },

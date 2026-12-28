@@ -9,7 +9,7 @@ import { ChevronRight, ChevronDown } from "lucide-react";
 import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { motion } from "motion/react";
 import FinalCTA from "../FinalCTA";
-import { SERVICES_DATA } from "./servicesData";
+import { LAUNCHED_SERVICES_DATA } from "./servicesData";
 import { RETENTION, UPLOAD_MAX_HOURS } from "@/lib/legal";
 
 interface ServiceLayoutProps {
@@ -45,8 +45,8 @@ export default function ServiceLayout({
   examples = [],
   currentSlug,
 }: ServiceLayoutProps) {
-  // Filter out current service for "Related Services"
-  const relatedServices = SERVICES_DATA.filter(
+  // Other launched services; the section is hidden when there are none
+  const relatedServices = LAUNCHED_SERVICES_DATA.filter(
     (s) => s.slug !== currentSlug,
   ).slice(0, 3);
 
@@ -205,6 +205,7 @@ export default function ServiceLayout({
       </div>
 
       {/* Related Services Section */}
+      {relatedServices.length > 0 && (
       <div
         style={{ background: C.surface, borderTop: `1px solid ${C.border}` }}
       >
@@ -300,6 +301,7 @@ export default function ServiceLayout({
           </div>
         </Section>
       </div>
+      )}
 
       {/* CTA Section */}
       <FinalCTA />
