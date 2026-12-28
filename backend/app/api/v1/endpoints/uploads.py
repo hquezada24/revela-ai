@@ -35,6 +35,10 @@ def get_presigned_upload_url(current_user: user_dependency, db: db_dependency, r
             detail="Unauthorized",
         )
     
-    url = r2.create_presigned_upload_url(filename=file_info.filename, content_type=file_info.content_type)
+    url = r2.create_presigned_upload_url(
+        user_id=user.id,
+        content_type=file_info.content_type,
+        content_length=file_info.content_length,
+    )
 
     return url

@@ -18,6 +18,7 @@ import {
   GetPresignedURL,
   GetPresignedURLSchema,
   PresignedURL,
+  presignRequestFor,
 } from "@/schemas/portraits.schema";
 import { z } from "zod";
 import useGeneratePortrait from "@/hooks/useGeneratePortrait";
@@ -133,10 +134,8 @@ export default function PortraitsServicePage() {
   const { user } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [fileInfo, setFileInfo] = useState<GetPresignedURL>({
-    filename: "",
-    content_type: "",
-  });
+  // Wrong type/size on selection, or R2 refusing the upload
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [resultUrl, setResultUrl] = useState<string | undefined>(undefined);
   const [beforePreviewUrl, setBeforePreviewUrl] = useState<string | undefined>(
     undefined,
@@ -168,10 +167,6 @@ export default function PortraitsServicePage() {
       setBeforePreviewUrl(undefined);
       return;
     }
-    setFileInfo({
-      filename: file.name,
-      content_type: file.type,
-    });
     const url = URL.createObjectURL(file);
     setBeforePreviewUrl(url);
     return () => URL.revokeObjectURL(url);
@@ -220,6 +215,7 @@ export default function PortraitsServicePage() {
       if (!isUploaded) {
         throw new Error("Failed to upload picture");
       }
+      setUploadError(null);
       console.log(
         "[Frontend:generate] ✅ 3. Imagen subida correctamente. Object key:",
         presignedURL.object_key,
@@ -244,6 +240,10 @@ export default function PortraitsServicePage() {
       );
     } catch (error) {
       console.error("[Frontend:generate] 💥 Error en el flujo:", error);
+      if (error instanceof Error && error.message === "Failed to upload image.") {
+        // R2 refuses a file whose size or type differs from the signed ones
+        setUploadError("We couldn't upload this photo. Please choose it again.");
+      }
       if (error instanceof Error) {
         console.error(`[Frontend:generate] 💥 Mensaje: ${error.message}`);
       }
@@ -298,7 +298,32 @@ export default function PortraitsServicePage() {
       return;
     }
 
-    generate(fileInfo, result.data);
+    if (!file) return;
+    const request = presignRequestFor(file);
+    if (!request.success) {
+      setUploadError(request.error.issues[0]?.message ?? "Invalid image.");
+      return;
+    }
+
+    generate(request.data, result.data);
+  };
+
+  const handleFileSelected = (selected: File | null) => {
+    // Consent is given for one specific photo
+    setRightsConfirmed(false);
+    if (!selected) {
+      setFile(null);
+      setUploadError(null);
+      return;
+    }
+    const request = presignRequestFor(selected);
+    if (!request.success) {
+      setFile(null);
+      setUploadError(request.error.issues[0]?.message ?? "Invalid image.");
+      return;
+    }
+    setUploadError(null);
+    setFile(selected);
   };
 
   return (
@@ -317,13 +342,19 @@ export default function PortraitsServicePage() {
           <div>
             <UploadCard
               label="Upload Portrait"
-              description="Front-facing photos work best • JPG, PNG, WebP"
+              description="Front-facing photos work best • JPG, PNG, WebP up to 5MB"
               value={file}
-              onUpload={(uploadedFile) => {
-                setFile(uploadedFile);
-                setRightsConfirmed(false);
-              }}
+              onUpload={handleFileSelected}
             />
+            {uploadError && (
+              <p
+                role="alert"
+                className="text-sm mt-2 text-pink-500"
+                style={{ fontFamily: FONT_UI }}
+              >
+                {uploadError}
+              </p>
+            )}
 
             {/* Style Preset Option */}
             <div className="mt-6">

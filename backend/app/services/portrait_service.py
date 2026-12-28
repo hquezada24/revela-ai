@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlmodel import Session
 
 from app.core.observability import GENERIC_JOB_ERROR_MESSAGE
+from app.core.uploads import MAX_UPLOAD_BYTES, UPLOAD_CONTENT_TYPES, is_user_upload_key
 from app.models.generation_jobs import Job
 from app.models.users import User
 from app.schemas.generation_jobs import JobCreate, JobStatus
@@ -16,9 +17,23 @@ from app.tasks.portrait_tasks import generate_portrait_task
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
-MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
-ALLOWED_MIME_TYPES = {'image/jpeg', 'image/png', 'image/webp'}
+ALLOWED_EXTENSIONS = {'.' + ext for ext in UPLOAD_CONTENT_TYPES.values()}
+MAX_FILE_SIZE = MAX_UPLOAD_BYTES
+ALLOWED_MIME_TYPES = set(UPLOAD_CONTENT_TYPES)
+
+
+def ensure_user_owns_upload_keys(user_id: int, object_keys: list[str]) -> None:
+    """
+    Every key must be one we presigned for this user. Runs before anything
+    reads R2, so another user's photo is never read, sent to the AI provider
+    or deleted. 404, not 403, so the response does not confirm the key exists.
+    """
+    if not object_keys:
+        raise HTTPException(status_code=400, detail="An input image is required.")
+    for object_key in object_keys:
+        if not is_user_upload_key(user_id, object_key):
+            logger.warning(f"user_id={user_id} usó una clave de imagen ajena o inválida")
+            raise HTTPException(status_code=404, detail="Image not found.")
 
 
 def validate_image_file(storage: R2StorageService, object_key: str) -> None:
@@ -90,11 +105,11 @@ def validate_image_file(storage: R2StorageService, object_key: str) -> None:
 def create_portrait(db: Session, user_id: int, data: JobCreate, storage: R2StorageService):
     print(f"[Service:portrait] 🏗️  Construyendo Job — user_id={user_id}, tool={data.tool}")
     
-    # ✅ VALIDACIÓN DE IMAGEN ANTES DE CREAR EL JOB
-    image_key = data.input_image_keys[0]
-    
-    print(f"[Service:portrait] 🔍 Validando imagen: {image_key}")
-    validate_image_file(storage, image_key)
+    # ✅ PROPIEDAD Y VALIDACIÓN DE IMAGEN ANTES DE CREAR EL JOB
+    ensure_user_owns_upload_keys(user_id, data.input_image_keys)
+    for image_key in data.input_image_keys:
+        print(f"[Service:portrait] 🔍 Validando imagen: {image_key}")
+        validate_image_file(storage, image_key)
     print("[Service:portrait] ✅ Imagen validada correctamente")
     
     # Crear el job

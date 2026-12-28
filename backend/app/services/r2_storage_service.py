@@ -7,6 +7,7 @@ from mimetypes import guess_extension
 import boto3
 from botocore.client import Config
 
+from app.core.uploads import UPLOAD_CONTENT_TYPES, user_upload_prefix
 from app.services.file_manager import generate_file_structure
 
 CONTENT_TYPE_EXTENSIONS = {
@@ -35,12 +36,22 @@ class R2StorageService:
 
     def create_presigned_upload_url(
         self,
-        filename: str,
+        user_id: int,
         content_type: str,
+        content_length: int,
         expires_in: int = 300,
     ) -> dict:
-        extension = filename.split(".")[-1]
-        object_key = generate_file_structure(extension, prefix="uploads")
+        """
+        Presigned PUT for one photo of this user. Content-Type and
+        Content-Length are part of the signature: R2 rejects (403) an upload
+        with another type or another size. Callers validate both first
+        (app/schemas/presigned_url.py).
+        """
+        extension = UPLOAD_CONTENT_TYPES[content_type]
+        # Keys are uploads/{user_id}/..., checked again when a job uses them
+        object_key = generate_file_structure(
+            extension, prefix=user_upload_prefix(user_id).rstrip("/")
+        )
 
         upload_url = self.client.generate_presigned_url(
             ClientMethod="put_object",
@@ -48,6 +59,7 @@ class R2StorageService:
                 "Bucket": self.bucket_name,
                 "Key": object_key,
                 "ContentType": content_type,
+                "ContentLength": content_length,
             },
             ExpiresIn=expires_in,
         )

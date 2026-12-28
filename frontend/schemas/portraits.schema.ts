@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+// Must match backend/app/core/uploads.py (MAX_UPLOAD_BYTES, UPLOAD_CONTENT_TYPES)
+export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export const PromptSchema = z.object({
   style: z.enum(["studio", "executive", "creative", "cinematic"]),
@@ -53,7 +54,23 @@ export type PresignedURL = z.infer<typeof PresignedURLSchema>;
 
 export const GetPresignedURLSchema = z.object({
   filename: z.string(),
-  content_type: z.string(),
+  content_type: z.enum(ACCEPTED_IMAGE_TYPES, {
+    error: "Use a JPG, PNG or WebP image.",
+  }),
+  // Exact size in bytes: signed into the upload URL, so R2 rejects any other
+  content_length: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_FILE_SIZE, { error: "The image must be 5MB or smaller." }),
 });
+
+export function presignRequestFor(file: File) {
+  return GetPresignedURLSchema.safeParse({
+    filename: file.name,
+    content_type: file.type,
+    content_length: file.size,
+  });
+}
 
 export type GetPresignedURL = z.infer<typeof GetPresignedURLSchema>;
