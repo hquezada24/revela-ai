@@ -32,6 +32,21 @@ def report_r2_delete_failure(message_data: dict, retry_info: dict):
         sentry_sdk.capture_message("R2 object deletion exhausted its retries", level="error")
 
 
+def discard_input_images(object_keys: list[str]) -> None:
+    """
+    Delete a job's uploaded photos once they are no longer needed.
+    Never raises: a lost message is covered by the R2 lifecycle rule on
+    uploads/ (app/core/retention.py), so it must not fail the job.
+    """
+    if not object_keys:
+        return
+    try:
+        enqueue_r2_deletion(object_keys)
+    except Exception as exc:
+        print(f"[Worker] ⚠️ No se pudo encolar el borrado de {len(object_keys)} foto(s) subida(s)")
+        sentry_sdk.capture_exception(exc)
+
+
 def enqueue_r2_deletion(object_keys: list[str]) -> None:
     """One message per DeleteObjects batch, so a retry redoes a single request."""
     for start in range(0, len(object_keys), DELETE_BATCH_SIZE):

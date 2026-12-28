@@ -10,6 +10,7 @@ import UploadCard from "@/components/services/UploadCard";
 import OptionCard from "@/components/services/OptionCard";
 import AdvancedSettings from "@/components/services/AdvancedSettings";
 import GenerateButton from "@/components/services/GenerateButton";
+import ImageRightsConsent from "@/components/services/ImageRightsConsent";
 import ResultCard from "@/components/services/ResultCard";
 import {
   PromptSchema,
@@ -150,11 +151,14 @@ export default function PortraitsServicePage() {
     aspect: "3:4",
   });
   const [file, setFile] = useState<File | null>(null);
+  // Consent is given for one specific photo: reset when the photo changes
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [jobId, setJobId] = useState<number | null>(null);
   const { data: job } = useJob(jobId);
   const { mutateAsync: getPresignedURL } = usePresignedURL();
   const { mutateAsync: uploadToR2 } = useUploadToR2();
-  const canGenerate = PromptSchema.safeParse(input).success && Boolean(file);
+  const canGenerate =
+    PromptSchema.safeParse(input).success && Boolean(file) && rightsConfirmed;
 
   const selectedAspect =
     ASPECT_OPTIONS.find((a) => a.id === input?.aspect) || ASPECT_OPTIONS[0];
@@ -229,6 +233,7 @@ export default function PortraitsServicePage() {
         input_data: data,
         tool: "portrait",
         input_image_keys: [presignedURL.object_key],
+        image_rights_confirmed: true,
       });
       console.log("[Frontend:generate] ✅ 4. Job creado:", createdJob);
 
@@ -314,7 +319,10 @@ export default function PortraitsServicePage() {
               label="Upload Portrait"
               description="Front-facing photos work best • JPG, PNG, WebP"
               value={file}
-              onUpload={(uploadedFile) => setFile(uploadedFile)}
+              onUpload={(uploadedFile) => {
+                setFile(uploadedFile);
+                setRightsConfirmed(false);
+              }}
             />
 
             {/* Style Preset Option */}
@@ -576,12 +584,21 @@ export default function PortraitsServicePage() {
                   {error instanceof Error ? error.message : "Process failed"}
                 </p>
               )}
+              <div className="mb-4">
+                <ImageRightsConsent
+                  checked={rightsConfirmed}
+                  onChange={setRightsConfirmed}
+                  disabled={!file || isGenerating}
+                />
+              </div>
               {!canGenerate && (
                 <p
                   className="text-sm mb-3 text-center text-pink-500"
                   style={{ fontFamily: FONT_UI }}
                 >
-                  Upload a portrait to unlock generation.
+                  {!file
+                    ? "Upload a portrait to unlock generation."
+                    : "Confirm you have the right to use this photo."}
                 </p>
               )}
               <GenerateButton

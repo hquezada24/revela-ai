@@ -7,7 +7,7 @@ from sqlmodel import Session
 
 import app.tasks.broker  # noqa: F401
 # Registers the R2 cleanup actors in workers started for this module
-import app.tasks.storage_tasks  # noqa: F401
+from app.tasks.storage_tasks import discard_input_images
 from app.ai.xai_image import generate_images
 from app.core.observability import GENERIC_JOB_ERROR_MESSAGE
 from app.db.database import engine
@@ -128,6 +128,8 @@ def generate_portrait_task(job_id: int):
             }
             session.add(job)
             session.commit()
+            # The uploaded photo is not needed any more (data minimisation)
+            discard_input_images(list(input_keys))
 
         except Exception as exc:
             tb = traceback.format_exc()
@@ -153,5 +155,6 @@ def generate_portrait_task(job_id: int):
             # FAILED status and refund are committed together
             session.commit()
             print(f"[Worker] 💥 job_id={job_id} marcado como FAILED en BD")
+            discard_input_images(list(failed_job.input_image_keys or []))
             if new_balance is not None:
                 print(f"[Worker] 💸 Tokens reembolsados para job_id={job_id}. Saldo={new_balance}")

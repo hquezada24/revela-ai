@@ -274,8 +274,14 @@ export default function SignupPage() {
                   style={{ fontFamily: FONT_UI, color: C.muted }}
                 >
                   By registering you accept our{" "}
-                  <span style={{ color: C.violet }}>Terms</span> and{" "}
-                  <span style={{ color: C.violet }}>Privacy</span>
+                  {/* New tab, so the half-filled form is not lost */}
+                  <Link href="/terms" target="_blank" style={{ color: C.violet }}>
+                    Terms
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy" target="_blank" style={{ color: C.violet }}>
+                    Privacy Policy
+                  </Link>
                 </p>
               </div>
             )}

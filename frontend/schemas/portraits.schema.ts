@@ -38,6 +38,8 @@ export const PortraitCreateSchema = z.object({
   input_data: PromptSchema,
   tool: z.enum(["portrait"]),
   input_image_keys: z.array(z.string()).min(1),
+  // "I have the right to use this photo" (components/services/ImageRightsConsent)
+  image_rights_confirmed: z.literal(true),
 });
 
 export type PortraitCreate = z.infer<typeof PortraitCreateSchema>;

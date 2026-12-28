@@ -104,6 +104,7 @@ def create_portrait(db: Session, user_id: int, data: JobCreate, storage: R2Stora
         input_data=data.input_data.model_dump(mode="json"),
         tool=data.tool,
         user_id=user_id,
+        image_rights_confirmed_at=datetime.now(timezone.utc),
     )
     
     db.add(job)

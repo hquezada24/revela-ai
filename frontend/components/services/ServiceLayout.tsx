@@ -10,6 +10,7 @@ import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { motion } from "motion/react";
 import FinalCTA from "../FinalCTA";
 import { SERVICES_DATA } from "./servicesData";
+import { RETENTION, UPLOAD_MAX_HOURS } from "@/lib/legal";
 
 interface ServiceLayoutProps {
   sidebar: React.ReactNode;
@@ -25,11 +26,11 @@ interface ServiceLayoutProps {
 const DEFAULT_FAQ = [
   {
     q: "How does the AI generation process work?",
-    a: "Our advanced neural engines analyze your uploaded photos to map specific facial markers, body proportions, or color profiles. It then applies style mappings in seconds to yield natural-looking high-resolution results.",
+    a: "Our AI models take your uploaded photo and the settings you choose and generate a new, natural-looking image in seconds. Your photo is only used to create your result: we don't build face templates or use it to identify anyone.",
   },
   {
     q: "Are my uploaded photos secure?",
-    a: "Absolutely. All uploaded assets are encrypted during transit and rest, and are automatically purged from our servers within 24 hours of generation.",
+    a: `Absolutely. Uploads are encrypted in transit and at rest, and are deleted as soon as your generation finishes (at most ${UPLOAD_MAX_HOURS} hours after upload). Generated images are deleted after ${RETENTION.generatedDays} days.`,
   },
   {
     q: "Can I adjust the final output parameters?",

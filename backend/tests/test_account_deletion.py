@@ -101,15 +101,15 @@ def test_enqueue_sends_one_message_per_batch(monkeypatch):
 # ---------------------------------------------------------------------------
 # delete_account against the local Postgres, inside a rolled-back transaction
 # ---------------------------------------------------------------------------
-def _apply_cascade_migration(connection):
+def _apply_migration(connection, revision):
     import importlib.util
     from pathlib import Path
 
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
 
-    path = next(Path(__file__).parents[1].glob("alembic/versions/5f1c2a9d7e30_*.py"))
-    spec = importlib.util.spec_from_file_location("cascade_migration", path)
+    path = next(Path(__file__).parents[1].glob(f"alembic/versions/{revision}_*.py"))
+    spec = importlib.util.spec_from_file_location(f"migration_{revision}", path)
     module = importlib.util.module_from_spec(spec)
     with Operations.context(MigrationContext.configure(connection)):
         spec.loader.exec_module(module)
@@ -130,7 +130,13 @@ def db():
     if not has_cascade:
         # DB not migrated yet: apply the cascade migration inside the
         # transaction, so it is rolled back with everything else
-        _apply_cascade_migration(connection)
+        _apply_migration(connection, "5f1c2a9d7e30")
+    has_consent_column = connection.execute(text(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_name = 'job' AND column_name = 'image_rights_confirmed_at'"
+    )).scalar() is not None
+    if not has_consent_column:
+        _apply_migration(connection, "a7d3e9c41b52")
     # commit() inside the code under test only releases a savepoint
     session = Session(bind=connection, join_transaction_mode="create_savepoint")
     try:

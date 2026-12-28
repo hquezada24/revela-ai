@@ -145,3 +145,12 @@ class JobCreate(BaseModel):
     input_data: InputData 
     tool: Tool
     input_image_keys: list[str] = Field(default_factory=list)
+    # The user ticked "I have the right to use this photo" (see the Terms)
+    image_rights_confirmed: bool
+
+    @field_validator('image_rights_confirmed')
+    @classmethod
+    def require_image_rights(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError('You must confirm you have the right to use this photo')
+        return v

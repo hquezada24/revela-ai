@@ -2,14 +2,35 @@ import C from "@/styles/colors";
 import { BsInstagram } from "react-icons/bs";
 import { BsTwitter } from "react-icons/bs";
 import { BsLinkedin } from "react-icons/bs";
+import Link from "next/link";
 import Section from "./Section";
 import { FONT_DISPLAY, FONT_UI } from "@/styles/fonts";
 
-const FOOTER_LINKS = {
-  Product: ["Features", "How It Works", "Pricing", "Gallery", "AI Stylist"],
-  Company: ["About", "Blog", "Careers", "Press"],
-  Legal: ["Privacy Policy", "Terms of Service", "Cookie Policy"],
-  Support: ["Contact", "Help Center", "Status"],
+// "#" marks pages that do not exist yet
+const FOOTER_LINKS: Record<string, { label: string; href: string }[]> = {
+  Product: [
+    { label: "Features", href: "#" },
+    { label: "How It Works", href: "#" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "Gallery", href: "#" },
+    { label: "AI Stylist", href: "/services/ai-stylist" },
+  ],
+  Company: [
+    { label: "About", href: "#" },
+    { label: "Blog", href: "#" },
+    { label: "Careers", href: "#" },
+    { label: "Press", href: "#" },
+  ],
+  Legal: [
+    { label: "Privacy Policy", href: "/privacy" },
+    { label: "Terms of Service", href: "/terms" },
+    { label: "Cookie Policy", href: "/privacy#cookies" },
+  ],
+  Support: [
+    { label: "Contact", href: "#" },
+    { label: "Help Center", href: "#" },
+    { label: "Status", href: "#" },
+  ],
 };
 
 function Footer() {
@@ -72,9 +93,9 @@ function Footer() {
               </p>
               <ul className="space-y-2.5">
                 {links.map((link) => (
-                  <li key={link}>
-                    <a
-                      href="#"
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
                       className="text-sm transition-colors hover:text-text"
                       style={{
                         fontFamily: FONT_UI,
@@ -82,8 +103,8 @@ function Footer() {
                         textDecoration: "none",
                       }}
                     >
-                      {link}
-                    </a>
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
