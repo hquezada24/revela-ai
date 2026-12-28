@@ -12,6 +12,31 @@ TOKENS_PER_IMAGE = {
 }
 
 
+# Tokens every new account starts with: one generation of three standard
+# portraits, or one HD and one standard. Kept small because sign-up does not
+# verify the email, so each extra token is also a gift to fake accounts.
+# The pricing page shows this number too (frontend/lib/pricing.ts).
+SIGNUP_FREE_TOKENS = 3
+
+
+def grant_signup_tokens(db: Session, user: User) -> None:
+    """Give a new user their free tokens and record the grant.
+
+    The user must already be flushed (so it has an id). Does not commit: the
+    caller commits it together with the new user, so an account never exists
+    without its grant.
+    """
+    user.token_balance += SIGNUP_FREE_TOKENS
+    db.add(
+        TokenTransaction(
+            user_id=user.id,
+            amount=SIGNUP_FREE_TOKENS,
+            reason=TokenTransactionReason.SIGNUP_GRANT,
+            balance_after=user.token_balance,
+        )
+    )
+
+
 def generation_cost(input_data: InputData) -> int:
     """Tokens needed for a generation: per-image cost times the image count."""
     return TOKENS_PER_IMAGE[input_data.quality] * input_data.count

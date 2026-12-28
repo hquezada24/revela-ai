@@ -17,6 +17,10 @@ class Plan(SQLModel, table=True):
     # Stored in cents to avoid floating point errors: $9.99 -> 999
     price_cents: int
 
+    # Charged once a year for yearly billing; None if the plan has no yearly
+    # option. Tokens are still granted monthly.
+    yearly_price_cents: int | None = None
+
     is_active: bool = Field(default=True)
 
     created_at: datetime = Field(

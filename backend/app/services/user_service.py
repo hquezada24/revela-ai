@@ -1,12 +1,14 @@
 import sentry_sdk
 from fastapi import HTTPException, status
 from pwdlib import PasswordHash
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.models.generation_jobs import Job
 from app.models.photos import Photo
 from app.models.users import User
-from app.schemas.user import UserAuthentication, UserCreate
+from app.schemas.user import UserAuthentication, UserCreate, normalize_email
+from app.services.token_service import grant_signup_tokens
 from app.tasks.storage_tasks import enqueue_r2_deletion
 
 password_hash = PasswordHash.recommended()
@@ -16,7 +18,7 @@ Services
 """
 
 def get_user_by_email(db: Session, email: str) -> User | None:
-    return db.exec(select(User).where(User.email == email)).first()
+    return db.exec(select(User).where(User.email == normalize_email(email))).first()
 
 def get_user_by_id(db: Session, user_id: int) -> User | None:
     return db.exec(select(User).where(User.id == user_id)).first()
@@ -32,19 +34,30 @@ def authenticate_user(db: Session, user_data: UserAuthentication) -> User | None
         return None
     return user
 
+def _email_taken() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="Email already registered.",
+    )
+
 def create_user(db: Session, user_data: UserCreate) -> User:
     existing = get_user_by_email(db, user_data.email)
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered.",
-        )
+        raise _email_taken()
 
     user = User(
-        email=user_data.email,
+        email=normalize_email(user_data.email),
         hashed_password=password_hash.hash(user_data.password),
     )
     db.add(user)
+    try:
+        db.flush()  # assigns user.id for the grant's transaction row
+    except IntegrityError:
+        # Another sign-up with this email won the race since the check above:
+        # the unique index on user.email refused this one
+        db.rollback()
+        raise _email_taken()
+    grant_signup_tokens(db, user)
     db.commit()
     db.refresh(user)
     return user
@@ -53,7 +66,7 @@ def update_user(db: Session, user_id: int, email: str, password: str) -> User:
     user = get_user_by_id(db, user_id)
     if not user:
         raise ValueError("User not found")
-    user.email = email
+    user.email = normalize_email(email)
     user.hashed_password = password_hash.hash(password)
     db.commit()
     db.refresh(user)

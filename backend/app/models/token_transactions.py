@@ -8,6 +8,7 @@ from sqlmodel import SQLModel, Field
 
 class TokenTransactionReason(str, Enum):
     MONTHLY_GRANT = "monthly_grant"
+    SIGNUP_GRANT = "signup_grant"
     GENERATION = "generation"
     REFUND = "refund"
 
