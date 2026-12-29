@@ -215,9 +215,11 @@ const sections: LegalSection[] = [
     title: "Cookies",
     body: (
       <p>
-        We use one strictly necessary cookie, <code>access_token</code>, to
-        keep you signed in. It is set when you log in and removed when you log
-        out or delete your account. We do not use advertising or analytics
+        We use one strictly necessary cookie, <code>session_id</code>, to
+        keep you signed in. It holds a random identifier and nothing else. It
+        is set when you log in, stops working after 7 days without use and at
+        most 30 days after you logged in, and is removed when you log out or
+        delete your account. We do not use advertising or analytics
         cookies, so we do not ask for cookie consent. If we ever add them, we
         will update this policy and ask for your consent first.
       </p>
