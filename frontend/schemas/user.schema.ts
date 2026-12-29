@@ -21,6 +21,7 @@ export const UserCreateSchema = UserBaseSchema.extend({
 export const UserReadSchema = UserBaseSchema.extend({
   id: z.number(),
   onboarding_completed: z.boolean(),
+  token_balance: z.number(),
   created_at: z.string(),
 });
 

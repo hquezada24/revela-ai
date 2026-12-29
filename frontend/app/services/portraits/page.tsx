@@ -131,7 +131,7 @@ export default function PortraitsServicePage() {
     useCallback(() => setAspectDropdownOpen(false), []),
   );
 
-  const { user } = useAuth();
+  const { user, fetchUser } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   // Wrong type/size on selection, or R2 refusing the upload
@@ -234,6 +234,8 @@ export default function PortraitsServicePage() {
       console.log("[Frontend:generate] ✅ 4. Job creado:", createdJob);
 
       setJobId(createdJob.id);
+      // The job's tokens were just charged: show the new balance
+      void fetchUser();
       console.log(
         "[Frontend:generate] ⏳ 5. Esperando resultado del job ID:",
         createdJob.id,
@@ -277,8 +279,10 @@ export default function PortraitsServicePage() {
         job.error_message,
       );
       setIsGenerating(false);
+      // A failed job gives its tokens back
+      void fetchUser();
     }
-  }, [job, jobId]);
+  }, [job, jobId, fetchUser]);
 
   const reset = () => {
     setIsGenerating(false);

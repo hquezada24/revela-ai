@@ -11,6 +11,8 @@ class TokenTransactionReason(str, Enum):
     SIGNUP_GRANT = "signup_grant"
     GENERATION = "generation"
     REFUND = "refund"
+    # Added by hand (scripts/grant_tokens.py): support, tests, goodwill
+    ADMIN_GRANT = "admin_grant"
 
 
 class TokenTransaction(SQLModel, table=True):

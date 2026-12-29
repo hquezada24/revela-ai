@@ -29,6 +29,7 @@ class UserBase(SQLModel):
 class UserRead(UserBase):
     id: int
     onboarding_completed: bool
+    token_balance: int
     created_at: datetime
 
 # Create User
