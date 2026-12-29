@@ -11,15 +11,35 @@ load_dotenv()
 
 # Configuración de Alembic
 config = context.config
-config.set_main_option("DATABASE_URL", os.getenv("DATABASE_URL"))
+
+database_url = os.getenv("DATABASE_URL")
+if not database_url:
+    raise RuntimeError("DATABASE_URL is not set")
+
+# Keep alembic.ini interpolation (%(DATABASE_URL)s) working and also set
+# sqlalchemy.url explicitly so online/offline modes always resolve the DSN.
+config.set_main_option("DATABASE_URL", database_url)
+config.set_main_option("sqlalchemy.url", database_url)
 
 # Configurar logging
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config = context.config
-# SQLModel.metadata contiene las definiciones de todas las tablas
+# Register table models on SQLModel.metadata so autogenerate can see them.
+# app.models.transformations is intentionally omitted: its schema import is
+# currently broken, and that domain is out of scope for this change.
+from app.models.users import User  # noqa: F401, E402
+from app.models.generation_jobs import Job  # noqa: F401, E402
+from app.models.photos import Photo  # noqa: F401, E402
+from app.models.subscriptions import Subscription  # noqa: F401, E402
+from app.models.stylist_conversations import StylistConversation  # noqa: F401, E402
+from app.models.stylist_messages import StylistMessage  # noqa: F401, E402
+from app.models.glow_up_plans import GlowUpPlan  # noqa: F401, E402
+from app.models.plans import Plan  # noqa: F401, E402
+from app.models.token_transactions import TokenTransaction  # noqa: F401, E402
+
 target_metadata = SQLModel.metadata
+
 
 def run_migrations_offline() -> None:
     """Ejecutar migraciones en modo 'offline' (sin conexión activa al DB)."""

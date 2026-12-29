@@ -8,7 +8,7 @@ import C from "@/styles/colors";
 import { FONT_DISPLAY, FONT_UI } from "@/styles/fonts";
 import BeforeAfterSlider from "@/components/BeforeAfterSlider";
 import { ChevronRight } from "lucide-react";
-import { SERVICES_DATA } from "@/components/services/servicesData";
+import { LAUNCHED_SERVICES_DATA } from "@/components/services/servicesData";
 
 export default function ServicesLandingPage() {
   return (
@@ -46,8 +46,8 @@ export default function ServicesLandingPage() {
               className="mt-4 text-sm md:text-base max-w-xl"
               style={{ fontFamily: FONT_UI, color: C.muted, lineHeight: 1.65 }}
             >
-              Revela AI is built as a suite of specialized workspaces — each one tuned for a specific outcome:
-              portraits, try-on, makeup, hair, styling chat, and color analysis.
+              Revela AI is built as specialized workspaces, each one tuned for a specific outcome. We are
+              starting with portraits: studio-quality headshots from your own photos.
             </p>
 
             <div className="mt-7 flex flex-col sm:flex-row gap-3">
@@ -102,7 +102,7 @@ export default function ServicesLandingPage() {
       <div style={{ background: C.surface, borderTop: `1px solid ${C.border}` }}>
         <Section className="py-16">
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {SERVICES_DATA.map((service, idx) => {
+            {LAUNCHED_SERVICES_DATA.map((service, idx) => {
               const Icon = service.icon;
               return (
                 <motion.div

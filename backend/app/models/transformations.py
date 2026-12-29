@@ -2,9 +2,9 @@
 
 from datetime import datetime, timezone
 from sqlmodel import Field
-from app.schemas.transformations import Transformation
+from app.schemas.transformations import TransformationBase
 
-class Transformation(Transformation, table=True):
+class Transformation(TransformationBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     # category: TransformationCategory
@@ -23,6 +23,6 @@ class Transformation(Transformation, table=True):
     )
 
     # Relationships (FKs)
-    user_id: int | None = Field(default=None, foreign_key="user.id")
-    photo_id: int | None = Field(default=None, foreign_key="photo.id")
-    job_id: int | None = Field(default=None, foreign_key="job.id")
+    user_id: int | None = Field(default=None, foreign_key="user.id", ondelete="CASCADE")
+    photo_id: int | None = Field(default=None, foreign_key="photo.id", ondelete="SET NULL")
+    job_id: int | None = Field(default=None, foreign_key="job.id", ondelete="SET NULL")

@@ -7,6 +7,7 @@ import useAuth from "@/hooks/useAuth";
 import C from "@/styles/colors";
 import { FONT_UI } from "@/styles/fonts";
 import Link from "next/link";
+import { SUBSCRIPTIONS_ENABLED } from "@/lib/launch";
 
 type AvatarProps = {
   email: string;
@@ -24,7 +25,7 @@ export default function Avatar({ email, size = "md" }: AvatarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const initial = email?.trim()?.charAt(0).toUpperCase() || "?";
   
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
 
   useClickOutside(
     dropdownRef,
@@ -44,7 +45,7 @@ export default function Avatar({ email, size = "md" }: AvatarProps) {
   // Mock Premium data for demonstration
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isPremium, setIsPremium] = useState(false);
-  const credits = isPremium ? 1250 : 15;
+  const credits = user?.token_balance ?? 0;
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -149,7 +150,7 @@ export default function Avatar({ email, size = "md" }: AvatarProps) {
                     }}
                   >
                     <Sparkles size={13} />
-                    Go Premium
+                    {SUBSCRIPTIONS_ENABLED ? "Go Premium" : "Buy tokens"}
                   </Link>
                 </div>
               )}

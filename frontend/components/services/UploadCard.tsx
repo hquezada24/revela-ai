@@ -10,7 +10,7 @@ interface UploadCardProps {
   label: string;
   description?: string;
   onUpload: (file: File | null) => void;
-  value: File | undefined;
+  value: File | null;
   className?: string;
 }
 

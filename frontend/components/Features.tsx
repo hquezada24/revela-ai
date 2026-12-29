@@ -9,15 +9,22 @@ import GradText from "./GradText";
 import C from "@/styles/colors";
 import { FONT_UI } from "@/styles/fonts";
 import { motion, AnimatePresence } from "motion/react";
+import { isServiceLaunched, type ServiceSlug } from "@/lib/launch";
 
-const CATEGORIES = [
-  "Professional Photos",
-  "Hair Studio",
-  "Virtual Try-On",
-  "Makeup Studio",
-  "AI Stylist",
-  "Color Analysis",
-];
+// Each gallery tab and the service it shows; tabs of services that are not
+// launched are hidden.
+const CATEGORY_SERVICE: Record<string, ServiceSlug> = {
+  "Professional Photos": "portraits",
+  "Hair Studio": "hair-studio",
+  "Virtual Try-On": "virtual-try-on",
+  "Makeup Studio": "makeup-studio",
+  "AI Stylist": "ai-stylist",
+  "Color Analysis": "color-analysis",
+};
+
+const CATEGORIES = Object.keys(CATEGORY_SERVICE).filter((category) =>
+  isServiceLaunched(CATEGORY_SERVICE[category]),
+);
 
 const GALLERY_DATA = {
   "Professional Photos": [
@@ -211,7 +218,8 @@ function Features() {
           </p>
         </div>
 
-        {/* Filters */}
+        {/* Filters: only worth showing with more than one tab */}
+        {CATEGORIES.length > 1 && (
         <div className="flex overflow-x-auto no-scrollbar pb-6 mb-8 justify-start lg:justify-center gap-3 px-4 lg:px-0 scroll-smooth">
           {CATEGORIES.map((category) => {
             const isActive = category === activeCategory;
@@ -238,6 +246,7 @@ function Features() {
             );
           })}
         </div>
+        )}
 
         {/* Gallery */}
         <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 px-4 lg:px-0">

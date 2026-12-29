@@ -6,7 +6,7 @@ import { PresignedURL, PresignedURLSchema, GetPresignedURL } from "@/schemas";
 export async function getSignedURL(
   data: GetPresignedURL,
 ): Promise<PresignedURL> {
-  const response = await apiFetch<PresignedURL>(`/api/v1/uploads/presign`, {
+  const response = await apiFetch<PresignedURL>(`/api/v1/uploads/presign/`, {
     method: "POST",
     body: JSON.stringify(data),
   });

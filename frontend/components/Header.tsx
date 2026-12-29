@@ -22,6 +22,7 @@ import useAuth from "@/hooks/useAuth";
 import Avatar from "./Avatar";
 import { motion, AnimatePresence } from "motion/react";
 import { AI_MODELS } from "@/data/models";
+import { isServiceLaunched, type ServiceSlug } from "@/lib/launch";
 
 const NAV_LINKS = [
   "Features",
@@ -35,10 +36,28 @@ const LANGUAGES = [
   { code: "ES", label: "Español", flag: "🇪🇸" },
   { code: "FR", label: "Français", flag: "🇫🇷" },
   { code: "DE", label: "Deutsch", flag: "🇩🇪" },
+  { code: "PT", label: "Português", flag: "🇧🇷" },
+  { code: "IT", label: "Italiano", flag: "🇮🇹" },
+  { code: "TR", label: "Türkçe", flag: "🇹🇷" },
   { code: "JA", label: "日本語", flag: "🇯🇵" },
+  { code: "KR", label: "한국인", flag: "🇰🇷" },
+  { code: "HD", label: "Hindi", flag: "🇮🇳" },
+  { code: "RS", label: "Russian", flag: "🇷🇺" },
+  { code: "ID", label: "Indonesian", flag: "🇮🇩" },
+  { code: "TI", label: "Thai", flag: "🇹🇭" },
 ];
 
-const FEATURE_ITEMS = [
+const ALL_FEATURE_ITEMS: {
+  name: string;
+  desc: string;
+  icon: typeof Camera;
+  color: string;
+  textColor: string;
+  border: string;
+  tag?: string;
+  slug: ServiceSlug;
+  link: string;
+}[] = [
   {
     name: "Portraits",
     desc: "Executive headshots",
@@ -47,6 +66,7 @@ const FEATURE_ITEMS = [
     textColor: "#EC4899",
     border: "rgba(236,72,153,0.25)",
     tag: "HD",
+    slug: "portraits",
     link: "/services/portraits",
   },
   {
@@ -57,6 +77,7 @@ const FEATURE_ITEMS = [
     textColor: "#A78BFA",
     border: "rgba(109,40,217,0.25)",
     tag: "3D",
+    slug: "hair-studio",
     link: "/services/hair-studio",
   },
   {
@@ -67,6 +88,7 @@ const FEATURE_ITEMS = [
     textColor: "#F59E0B",
     border: "rgba(245,158,11,0.25)",
     tag: "PBR",
+    slug: "virtual-try-on",
     link: "/services/virtual-try-on",
   },
   {
@@ -76,6 +98,7 @@ const FEATURE_ITEMS = [
     color: "rgba(168,85,247,0.12)",
     textColor: "#C084FC",
     border: "rgba(168,85,247,0.25)",
+    slug: "makeup-studio",
     link: "/services/makeup-studio",
   },
   {
@@ -86,6 +109,7 @@ const FEATURE_ITEMS = [
     textColor: "#60A5FA",
     border: "rgba(59,130,246,0.25)",
     tag: "AI",
+    slug: "ai-stylist",
     link: "/services/ai-stylist",
   },
   {
@@ -95,9 +119,15 @@ const FEATURE_ITEMS = [
     color: "rgba(16,185,129,0.12)",
     textColor: "#34D399",
     border: "rgba(16,185,129,0.25)",
+    slug: "color-analysis",
     link: "/services/color-analysis",
   },
 ];
+
+// Only launched services appear in the menu
+const FEATURE_ITEMS = ALL_FEATURE_ITEMS.filter((item) =>
+  isServiceLaunched(item.slug),
+);
 
 function Header() {
   const [langOpen, setLangOpen] = useState(false);

@@ -7,6 +7,7 @@ import AIStylist from "@/components/AIStylist";
 import AIModels from "@/components/AIModels";
 import FAQ from "@/components/FAQ";
 import FinalCTA from "@/components/FinalCTA";
+import { isServiceLaunched } from "@/lib/launch";
 
 // ─── App ─────────────────────────────────────────────────────────────────────
 
@@ -18,7 +19,7 @@ export default function Home() {
       <Features />
       <HowItWorks />
       <AIModels />
-      <AIStylist />
+      {isServiceLaunched("ai-stylist") && <AIStylist />}
       <UseCases />
       <FAQ />
       <FinalCTA />

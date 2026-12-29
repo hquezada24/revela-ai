@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import { Camera, Scissors, Shirt, Sparkles, MessageSquare, Palette } from "lucide-react";
+import { isServiceLaunched, type ServiceSlug } from "@/lib/launch";
 
 export interface ServiceMeta {
   name: string;
-  slug: "portraits" | "hair-studio" | "virtual-try-on" | "makeup-studio" | "ai-stylist" | "color-analysis";
+  slug: ServiceSlug;
   desc: string;
   icon: LucideIcon;
   color: string;
@@ -13,6 +14,8 @@ export interface ServiceMeta {
   badge?: string;
 }
 
+// Every service, launched or not. Pages that list services should use
+// LAUNCHED_SERVICES_DATA so unfinished ones stay hidden.
 export const SERVICES_DATA: ServiceMeta[] = [
   {
     name: "Portraits",
@@ -80,3 +83,6 @@ export const SERVICES_DATA: ServiceMeta[] = [
   },
 ];
 
+export const LAUNCHED_SERVICES_DATA = SERVICES_DATA.filter((s) =>
+  isServiceLaunched(s.slug),
+);

@@ -1,7 +1,7 @@
 // lib/api.ts
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 
 export async function apiFetch<T>(
   path: string,
@@ -19,7 +19,13 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(body?.detail ?? `Request failed (${response.status})`);
+    console.log("Body: ", body);
+    throw new Error(
+      body?.detail ||
+        body?.detail?.msg ||
+        body[0]?.msg ||
+        `Request failed (${response.status})`,
+    );
   }
 
   const contentType = response.headers.get("content-type");

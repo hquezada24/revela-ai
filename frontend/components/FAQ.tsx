@@ -6,15 +6,17 @@ import SectionTitle from "./SectionTitle";
 import GradText from "./GradText";
 import { FONT_UI } from "@/styles/fonts";
 import { ChevronDown } from "lucide-react";
+import { RETENTION, UPLOAD_MAX_HOURS } from "@/lib/legal";
+import { isServiceLaunched } from "@/lib/launch";
 
 const FAQS = [
   {
     q: "Are my photos private?",
-    a: "Yes. Your photos are encrypted end-to-end and never shared with third parties. We use your images solely to generate your transformations and delete raw uploads within 24 hours.",
+    a: `Yes. Your photos are stored privately, encrypted in transit and at rest, and are only shared with the AI provider that generates your image. We never sell them or use them to train AI models. Uploaded photos are deleted as soon as your generation finishes (at most ${UPLOAD_MAX_HOURS} hours after upload), and generated images after ${RETENTION.generatedDays} days.`,
   },
   {
     q: "Can I delete my data?",
-    a: "Absolutely. You can permanently delete your account, photos, and all generated content at any time from your account settings. Deletion is immediate and irreversible.",
+    a: "Absolutely. You can permanently delete your account at any time. This erases your account data and removes every photo and generated image we store for you. See our Privacy Policy for details.",
   },
   {
     q: "How long do transformations take?",
@@ -24,10 +26,15 @@ const FAQS = [
     q: "Does it work for everyone?",
     a: "Révéla is designed to work across all skin tones, face shapes, ages, and genders. Our AI models are trained on diverse datasets to ensure beautiful, accurate results for everyone.",
   },
-  {
-    q: "Are the recommendations personalized?",
-    a: "Yes. The AI Stylist learns your preferences, body type, lifestyle, and goals over time to deliver increasingly personalized advice the more you use it.",
-  },
+  // About the AI Stylist: shown only once it launches
+  ...(isServiceLaunched("ai-stylist")
+    ? [
+        {
+          q: "Are the recommendations personalized?",
+          a: "Yes. The AI Stylist learns your preferences, body type, lifestyle, and goals over time to deliver increasingly personalized advice the more you use it.",
+        },
+      ]
+    : []),
   {
     q: "Can I use Révéla on mobile devices?",
     a: "Révéla is fully responsive and optimized for mobile. A native iOS and Android app is coming soon with camera integration for real-time previews.",

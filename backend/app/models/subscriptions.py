@@ -8,9 +8,9 @@ from sqlmodel import SQLModel, Field
 class Subscription(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
-    user_id: int = Field(foreign_key="user.id")
+    user_id: int = Field(foreign_key="user.id", ondelete="CASCADE")
 
-    plan: str = Field(max_length=50)
+    plan_id: int = Field(foreign_key="plan.id")
 
     status: str = Field(max_length=50)
 

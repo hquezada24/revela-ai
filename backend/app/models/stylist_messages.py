@@ -10,7 +10,7 @@ class StylistMessage(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
 
-    conversation_id: int = Field(foreign_key="stylistconversation.id")
+    conversation_id: int = Field(foreign_key="stylistconversation.id", ondelete="CASCADE")
 
     role: str = Field(max_length=20)
 

@@ -6,6 +6,36 @@ import { FONT_UI, FONT_DISPLAY } from "@/styles/fonts";
 import { ArrowRight, Star, Sparkles } from "lucide-react";
 import BeforeAfterSlider from "./BeforeAfterSlider";
 import Image from "next/image";
+import { SIGNUP_FREE_TOKENS } from "@/lib/pricing";
+
+// Hero text. "portraits" is live while Portraits is our only service;
+// "styleSuite" is the original text, kept for when the other services launch.
+// To switch, change ACTIVE_HERO.
+const HERO_COPY = {
+  portraits: {
+    badge: "✦ AI Professional Portraits",
+    titleTop: "Studio-Quality",
+    titleGrad: "Headshots",
+    titleBottom: "from Your Photos",
+    desc: "Upload your photos and get professional portraits for LinkedIn, your CV or your team page. Pick a studio, executive, creative or cinematic style. No photographer needed.",
+    cta: { label: "Create Your Portrait", href: "/services/portraits" },
+    // No real user numbers yet: show the free tokens instead
+    socialProof: null,
+    freeNote: `${SIGNUP_FREE_TOKENS} free tokens when you sign up`,
+  },
+  styleSuite: {
+    badge: "✦ AI-Powered Style Transformation",
+    titleTop: "Discover Your",
+    titleGrad: "Best Look",
+    titleBottom: "with AI",
+    desc: "Try on outfits, explore new hairstyles, experiment with makeup, and receive personalized style recommendations based on your unique features.",
+    cta: { label: "Start Creating", href: "/services" },
+    socialProof: { count: "24,000+", label: "style seekers" },
+    freeNote: null,
+  },
+} as const;
+
+const ACTIVE_HERO: keyof typeof HERO_COPY = "portraits";
 
 const IMGS = {
   heroAfter:
@@ -29,6 +59,9 @@ const IMGS = {
 };
 
 function Hero() {
+  const copy: (typeof HERO_COPY)[keyof typeof HERO_COPY] =
+    HERO_COPY[ACTIVE_HERO];
+
   return (
     <div className="relative overflow-hidden" style={{ background: C.bg }}>
       {/* Ambient glows */}
@@ -66,7 +99,7 @@ function Hero() {
                 fontFamily: FONT_UI,
               }}
             >
-              ✦ AI-Powered Style Transformation
+              {copy.badge}
             </div>
 
             <h1
@@ -79,11 +112,11 @@ function Hero() {
                 letterSpacing: "-0.02em",
               }}
             >
-              Discover Your
+              {copy.titleTop}
               <br />
-              <GradText>Best Look</GradText>
+              <GradText>{copy.titleGrad}</GradText>
               <br />
-              with AI
+              {copy.titleBottom}
             </h1>
 
             <p
@@ -95,14 +128,12 @@ function Hero() {
                 fontWeight: 400,
               }}
             >
-              Try on outfits, explore new hairstyles, experiment with makeup,
-              and receive personalized style recommendations based on your
-              unique features.
+              {copy.desc}
             </p>
 
             <div className="flex items-center gap-3 flex-wrap">
               <Link
-                href="/services"
+                href={copy.cta.href}
                 className="flex items-center gap-2.5 rounded-2xl px-7 py-3.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:[box-shadow: 0 14px 40px rgba(109,40,217,0.55)]"
                 style={{
                   fontFamily: FONT_UI,
@@ -112,7 +143,7 @@ function Hero() {
                 }}
               >
                 <Sparkles size={15} />
-                Start Creating
+                {copy.cta.label}
               </Link>
 
               <Link
@@ -130,7 +161,17 @@ function Hero() {
               </Link>
             </div>
 
+            {copy.freeNote && (
+              <p
+                className="mt-6 text-xs font-semibold"
+                style={{ fontFamily: FONT_UI, color: C.amber }}
+              >
+                ✦ {copy.freeNote}
+              </p>
+            )}
+
             {/* Social proof */}
+            {copy.socialProof && (
             <div className="mt-10 flex items-center gap-4">
               <div className="flex -space-x-3">
                 {[IMGS.everyday, IMGS.g2, IMGS.g3, IMGS.g6].map((src, i) => (
@@ -159,11 +200,15 @@ function Hero() {
                   className="text-xs"
                   style={{ fontFamily: FONT_UI, color: C.muted }}
                 >
-                  Loved by <strong style={{ color: C.text }}>24,000+</strong>{" "}
-                  style seekers
+                  Loved by{" "}
+                  <strong style={{ color: C.text }}>
+                    {copy.socialProof.count}
+                  </strong>{" "}
+                  {copy.socialProof.label}
                 </p>
               </div>
             </div>
+            )}
           </div>
 
           {/* Right — slider */}
