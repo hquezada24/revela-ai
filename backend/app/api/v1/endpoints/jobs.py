@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from app.core.auth import get_current_user
+from app.core.rate_limit import GET_JOB_PER_USER, limit_by_user
 from app.db.database import get_session
 from app.models.generation_jobs import Job
 from app.schemas.generation_jobs import JobOutputRead, JobRead, JobStatus
@@ -15,7 +16,12 @@ db_dependency = Annotated[Session, Depends(get_session)]
 user_dependency = Annotated[CurrentUser, Depends(get_current_user)]
 storage_dependency = Annotated[R2StorageService, Depends(get_r2_storage) ]
 
-@router.get("/{job_id}", response_model=JobRead, status_code=200)
+@router.get(
+    "/{job_id}",
+    response_model=JobRead,
+    status_code=200,
+    dependencies=[limit_by_user(GET_JOB_PER_USER)],
+)
 def create_portrait_endpoint(
     job_id: int,
     db: db_dependency,

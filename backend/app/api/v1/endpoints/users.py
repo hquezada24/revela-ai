@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 from app.core.auth import get_current_user
+from app.core.rate_limit import DELETE_ACCOUNT_PER_USER, limit_by_user
 from app.db.database import get_session
 from app.schemas.user import CurrentUser, UserRead, DeleteAccountRequest
 from app.services.user_service import get_user_by_id, get_user_by_email, verify_password
@@ -38,7 +39,11 @@ def get_me(current_user: user_dependency, db: db_dependency):
 # ---------------------------------------------------------------------------
 # DELETE /auth/users/me  (delete own account)
 # ---------------------------------------------------------------------------
-@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/me",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[limit_by_user(DELETE_ACCOUNT_PER_USER)],
+)
 def delete_user(
     response: Response,
     body: DeleteAccountRequest,

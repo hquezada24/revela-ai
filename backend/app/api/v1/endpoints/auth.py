@@ -4,6 +4,12 @@ from datetime import timedelta
 from typing import Annotated
 
 from app.core.auth import get_current_user
+from app.core.rate_limit import (
+    LOGIN_PER_EMAIL,
+    LOGIN_PER_IP,
+    REGISTER_PER_IP,
+    limit_by_ip,
+)
 from app.core.security import (
     COOKIE_DOMAIN,
     COOKIE_NAME,
@@ -48,7 +54,11 @@ def _set_auth_cookie(response: Response, token: str) -> None:
 # ---------------------------------------------------------------------------
 # POST /auth/register
 # ---------------------------------------------------------------------------
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[limit_by_ip(REGISTER_PER_IP)],
+)
 async def register(response: Response, db: db_dependency, user_data: UserCreate):
     user = create_user(db, user_data)
     token = create_access_token(user.email, user.id, timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
@@ -59,8 +69,13 @@ async def register(response: Response, db: db_dependency, user_data: UserCreate)
 # ---------------------------------------------------------------------------
 # POST /auth/login
 # ---------------------------------------------------------------------------
-@router.post("/login", status_code=status.HTTP_200_OK)
+@router.post(
+    "/login",
+    status_code=status.HTTP_200_OK,
+    dependencies=[limit_by_ip(LOGIN_PER_IP)],
+)
 async def login(response: Response, db: db_dependency, user_data: UserAuthentication):
+    LOGIN_PER_EMAIL.hit(user_data.email)
     user = authenticate_user(db, user_data)
     if not user:
         raise HTTPException(
