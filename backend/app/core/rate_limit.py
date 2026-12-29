@@ -19,16 +19,14 @@ logged: an outage of the limiter should not take login down with it.
 import hashlib
 import logging
 import math
-import os
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request, status
-from redis import Redis
 from redis.exceptions import RedisError
 
 from app.core.auth import get_current_user
+from app.core.valkey import get_redis
 from app.schemas.user import CurrentUser
 
 logger = logging.getLogger(__name__)
@@ -44,15 +42,6 @@ if redis.call('TTL', KEYS[1]) < 0 then
 end
 return {hits, redis.call('TTL', KEYS[1])}
 """
-
-
-@lru_cache(maxsize=1)
-def get_redis() -> Redis:
-    return Redis.from_url(
-        os.getenv("REDIS_URL", "redis://localhost:6379"),
-        socket_connect_timeout=0.5,
-        socket_timeout=0.5,
-    )
 
 
 def _too_many_requests(retry_after: int) -> HTTPException:

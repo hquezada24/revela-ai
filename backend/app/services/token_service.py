@@ -37,6 +37,41 @@ def grant_signup_tokens(db: Session, user: User) -> None:
     )
 
 
+def grant_tokens(
+    db: Session,
+    user_id: int,
+    amount: int,
+    reason: TokenTransactionReason = TokenTransactionReason.ADMIN_GRANT,
+) -> int:
+    """Add tokens to a user's balance and record why.
+
+    Does not commit. Returns the new balance; raises 404 if there is no
+    such user.
+    """
+    if amount <= 0:
+        raise ValueError("amount must be positive")
+    # In one UPDATE, like spend_tokens, so a generation charged at the same
+    # time is not lost
+    new_balance = db.execute(
+        update(User)
+        .where(User.id == user_id)
+        .values(token_balance=User.token_balance + amount)
+        .returning(User.token_balance)
+    ).scalar_one_or_none()
+    if new_balance is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+
+    db.add(
+        TokenTransaction(
+            user_id=user_id,
+            amount=amount,
+            reason=reason,
+            balance_after=new_balance,
+        )
+    )
+    return new_balance
+
+
 def generation_cost(input_data: InputData) -> int:
     """Tokens needed for a generation: per-image cost times the image count."""
     return TOKENS_PER_IMAGE[input_data.quality] * input_data.count
